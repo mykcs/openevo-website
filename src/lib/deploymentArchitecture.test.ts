@@ -391,7 +391,12 @@ describe('Vercel production deployment architecture', () => {
       expect(checkout.with.ref).toBe('refs/pull/${{ github.event.pull_request.number }}/head');
       expect(checkout.with['persist-credentials']).toBe(false);
       expect(pack.steps.some((step: { run?: string }) => step.run === 'npm run verify:workers:standby')).toBe(true);
-      expect(pack.steps.some((step: { run?: string }) => step.run === 'npm run build:workers:standby')).toBe(true);
+      expect(pack.steps.some((step: { run?: string }) => step.run === 'npm run build:workers:pr-package')).toBe(true);
+      expect(pack.steps.some((step: { run?: string }) => step.run === 'npm run build:workers:standby' || step.run === 'npm run verify:deploy')).toBe(false);
+      const primary = parse(readText('../../.github/workflows/public-pr-ci.yml'));
+      expect(primary.jobs.deterministic.steps.some((step: { run?: string }) => step.run === 'npm run verify:deploy')).toBe(true);
+      expect(primary.jobs.gate.name).toBe('public-ci-gate');
+      expect(primary.jobs.gate.needs).toContain('deterministic');
       expect(pack.steps.some((step: { run?: string }) => step.run?.includes('node scripts/hosting/verify-worker-candidate.mjs'))).toBe(true);
       const dry = pack.steps.find((step: { name?: string }) => step.name === 'Validate Worker bundle with Cloudflare Wrangler without deployment');
       expect(dry.run).toContain('wrangler@4.156.0 deploy --dry-run --config wrangler.standby.jsonc');

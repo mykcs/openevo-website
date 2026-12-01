@@ -103,7 +103,10 @@ describe('hosting architecture ownership', () => {
     expect(packageJson.scripts['build:workers:shadow']).toBe('node scripts/build-workers-shadow.mjs');
     expect(shadowBuild).toContain(`const CURRENT_PRODUCTION_URL = '${productionUrl}'`);
     expect(shadowBuild).toContain("PUBLIC_SEARCH_INDEXING: 'disabled'");
-    expect(shadowBuild).toContain("run('npm', ['run', 'verify:deploy'])");
+    expect(shadowBuild).toContain("else run('npm', ['run', 'verify:deploy'])");
+    expect(shadowBuild).toContain("WORKERS_PORTABILITY_ONLY");
+    expect(packageJson.scripts['build:workers:pr-package']).toBe('node scripts/build-workers-shadow.mjs --portability-only && node scripts/hosting/cloudflare-static-contract.mjs');
+    expect(packageJson.scripts['build:workers:standby']).toBe('npm run build:workers:shadow && node scripts/hosting/cloudflare-static-contract.mjs');
     expect(shadowBuild).toContain('robots noindex');
   });
 

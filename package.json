@@ -53,6 +53,7 @@
     "build:cloudflare": "node scripts/build-cloudflare.mjs",
     "build:workers:shadow": "node scripts/build-workers-shadow.mjs",
     "build:workers:standby": "npm run build:workers:shadow && node scripts/hosting/cloudflare-static-contract.mjs",
+    "build:workers:pr-package": "node scripts/build-workers-shadow.mjs --portability-only && node scripts/hosting/cloudflare-static-contract.mjs",
     "verify:workers:standby": "node --test scripts/hosting/*.test.mjs",
     "verify:cloudflare-access": "node scripts/hosting/verify-cloudflare-access.mjs",
     "preview:cloudflare": "node scripts/direct-upload-preview.mjs",

@@ -46,8 +46,10 @@ jobs:
       - name: Prove routing and Access fail-closed contracts
         run: npm run verify:workers:standby
 
+      # The required public-ci-gate independently runs verify:deploy on this
+      # exact head. Retain every Cloudflare-specific check and distinct build.
       - name: Build exact-head Cloudflare Static Assets package
-        run: npm run build:workers:standby
+        run: npm run build:workers:pr-package
 
       - name: Seal commit identity and reject insecure artifact settings
         run: |

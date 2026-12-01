@@ -21,7 +21,14 @@ console.log(`  canonical production: ${CURRENT_PRODUCTION_URL}`);
 console.log('  search indexing: disabled');
 console.log('  production cutover: no');
 
-run('npm', ['run', 'verify:deploy']);
+// Both exact-head PR gates are required: Public PR CI owns the common
+// validator; the portability job owns its distinct build environment and package.
+// Standalone/recovery builds remain self-contained and run the full validator.
+const args = process.argv.slice(2);
+if (args.length && (args.length !== 1 || args[0] !== '--portability-only')) fail('unsupported build mode');
+const portabilityOnly = args[0] === '--portability-only';
+if (portabilityOnly) console.log('WORKERS_PORTABILITY_ONLY: shared validation is independently required; not a full release verdict');
+else run('npm', ['run', 'verify:deploy']);
 run('npm', ['run', 'build'], {
   ...process.env,
   PUBLIC_SITE_URL: CURRENT_PRODUCTION_URL,
