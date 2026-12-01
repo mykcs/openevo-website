@@ -243,7 +243,7 @@ test('timed current public and figure matrices retain every importing/helper reg
     const args = ['run', suite, '--', `--project=${browser}`, '--list', '--reporter=json'];
     if (grep) args.push(`--grep=${grep}`);
     const result = spawnSync('npm', args, {
-      encoding: 'utf8', env: { ...process.env, CI: '1', CLOUD_FIGURE_AUDIT: audit ? '1' : '0', PLAYWRIGHT_JSON_OUTPUT_FILE: output },
+      encoding: 'utf8', env: { ...process.env, CI: '1', PLAYWRIGHT_FIXED_EVIDENCE: audit ? '1' : '0', CLOUD_FIGURE_AUDIT: audit ? '1' : '0', PLAYWRIGHT_JSON_OUTPUT_FILE: output },
     });
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -293,4 +293,44 @@ test('Public and unified Chromium populations agree with visual capture included
   assert.equal(unified.filter(item => item.id === core[0].id).length, 1, 'unified gate must include the core visual capture once');
   requireExactCases(publicCases, unified);
   assert.equal(new Set([...publicCases, ...lab].map(item => item.id)).size, publicCases.length + lab.length);
+});
+
+test('primary device discovery gives each ordinary case one Chromium and two mobile WebKit contexts', t => {
+  const root = mkdtempSync(join(tmpdir(), 'primary-device-lists-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const output = join(root, 'list.json');
+  const list = (args, extraEnv = {}) => {
+    const result = spawnSync('npx', ['playwright', 'test', ...args, '--list', '--reporter=json'], {
+      encoding: 'utf8',
+      env: { ...process.env, CI: '1', PLAYWRIGHT_FIXED_EVIDENCE: '0', PLAYWRIGHT_JSON_OUTPUT_FILE: output, ...extraEnv },
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const report = JSON.parse(readFileSync(output, 'utf8'));
+    assert.deepEqual(report.errors, []);
+    return report;
+  };
+  const specs = ['tests/e2e/global-header-visibility.spec.ts', 'tests/e2e/vercel-changed-route-smoke.spec.ts'];
+  const primary = list(specs, { VERCEL_CHANGED_ROUTES: '/,/guide/' });
+  const profiles = primary.config.projects.map(project => project.name).sort();
+  assert.deepEqual(profiles, ['chromium', 'webkit-ipad', 'webkit-iphone']);
+  function counts(suites) {
+    const countsByProject = {};
+    const visit = suite => {
+      for (const spec of suite.specs ?? []) {
+        for (const item of spec.tests) countsByProject[item.projectName] = (countsByProject[item.projectName] ?? 0) + 1;
+      }
+      for (const child of suite.suites ?? []) visit(child);
+    };
+    suites.forEach(visit);
+    return countsByProject;
+  }
+  assert.deepEqual(counts(primary.suites), { chromium: 11, 'webkit-ipad': 11, 'webkit-iphone': 11 });
+
+  const fixed = list([...specs, 'tests/e2e/global-header-breakpoints.spec.ts', '--project=webkit'], {
+    PLAYWRIGHT_FIXED_EVIDENCE: '1', CLOUD_FIGURE_AUDIT: '1',
+  });
+  assert.ok(fixed.suites.length > 0);
+  assert.ok(fixed.suites.every(suite => suite.file.endsWith('global-header-breakpoints.spec.ts')));
+  assert.deepEqual(counts(fixed.suites), { webkit: 2 });
 });

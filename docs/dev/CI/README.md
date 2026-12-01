@@ -5,6 +5,14 @@
 
 The first phase of BaseModel's CI optimization shipped in [#814](https://github.com/mykcs/basemodel/pull/814), with the risk-gated typography consumer correction merged in [#962](https://github.com/mykcs/basemodel/pull/962). That accepted two-workflow topology built the site twice in GitHub instead of seventeen times and reaches the combined browser-workflow terminal state sooner in the measured sample. **The sampled aggregate Runner time did not decrease.** The current merge/deployment authority remains [hosting architecture](../../agents/current/hosting-architecture.md); this record owns implementation qualification, measurements and rollback.
 
+## Ordinary device acceptance
+
+The [Playwright device profiles](../../../tests/e2e/device-profiles.ts) define desktop Chromium at 1440 × 900, iPad landscape WebKit at 1376 × 1032 (DPR 2), and iPhone portrait WebKit at 440 × 956 (DPR 3). The two WebKit profiles exercise touch and mobile emulation. Hosted results identify the actual engine, version, viewport and input profile. Physical devices and native Safari are separate acceptance.
+
+- A focused hosted run tests each changed route in both themes on the three profiles. Route-specific content and research scenarios remain in their selected Chromium regression specs. Unsupported fallback images keep the Chromium route diagnostic.
+- A full hosted run checks the public route registry, representative generated templates, responsive controls and 404 using the three profiles in light and dark. Chromium owns its cases in the timed full shards. The existing extras job uses the same sealed static artifact for the iPad and iPhone shell cases and retains the Playwright JSON report.
+- The fixed evidence WebKit project is enabled for the existing scientific and regression shards. The evidence geometry, typography/figure states, print, targeted breakpoint tests and core/Lab contracts continue under their original selectors. The ordinary shell and changed-route cases use only the primary profiles. The acceptance gate still fails when a required job or evidence consumer fails.
+
 ## Unified automatic graph (candidate qualification)
 
 Public PR CI now owns automatic full acceptance once: one deterministic static build/overflow preflight, Chromium 4 + WebKit 8 duration-balanced shards, and a separate one-case core capture plus six Lab cases. The Cloud Figure workflow is manual only and calls the same reusable graph for explicit full review. Existing `public-ci-gate`, `cloud-figure-chromium`, `cloud-figure-webkit` and typography gate names remain; the required Public gate now waits for both complete engine populations and verified figure artifacts. No branch protection, runner tier, paid resource or Vercel publication policy changes.

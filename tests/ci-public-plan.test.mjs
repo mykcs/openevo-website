@@ -152,6 +152,7 @@ test('docs skip unused artifacts while full capture retains original baseline, e
   const full = job(workflow, 'full_browser');
   assert.match(full, /include: \$\{\{ fromJSON\(needs\.plan\.outputs\.matrix_json\) \}\}/);
   assert.match(full, /CLOUD_FIGURE_AUDIT: '1'/);
+  assert.match(full, /PLAYWRIGHT_FIXED_EVIDENCE: '1'/);
   assert.match(full, /FIGURE_REQUIRE_BASELINE: '1'/);
   assert.match(full, /FIGURE_SHARD_TOTAL: \$\{\{ matrix\.total \}\}/);
   assert.match(full, /timed test:ui:all/);
@@ -163,6 +164,7 @@ test('docs skip unused artifacts while full capture retains original baseline, e
     assert.equal(evaluate(max, context), maxFailures); assert.equal(evaluate(days, context), retention);
   }
   assert.match(job(workflow, 'extras'), /ci-ui-gate\.mjs extras/);
+  assert.match(job(workflow, 'extras'), /global-header-visibility\.spec\.ts --project=webkit-ipad --project=webkit-iphone/);
   assert.match(job(workflow, 'extras'), /dist\/__qa__\/core-research-visual-signatures\.json/);
   const aggregate = job(workflow, 'cloud-figure-evidence');
   assert.match(aggregate, /needs: \[plan, deterministic, full_browser\]/);

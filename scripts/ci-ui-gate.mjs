@@ -246,23 +246,29 @@ if (extrasMode) {
 }
 
 if (plan.mode === 'focused') {
-  const specs = [...plan.specs];
-  if (plan.routes.length > 0) {
-    specs.push('tests/e2e/vercel-changed-route-smoke.spec.ts');
-  }
-  if (specs.length === 0) {
+  const routeSmoke = 'tests/e2e/vercel-changed-route-smoke.spec.ts';
+  const specs = plan.specs.filter(spec => spec !== routeSmoke);
+  if (specs.length === 0 && plan.routes.length === 0) {
     console.error('[ci-ui-gate] focused plan has no browser targets; fail closed');
     process.exit(1);
   }
 
-  run(
-    'npx',
-    ['playwright', 'test', ...specs, '--project=chromium', '--max-failures=1'],
-    {
-      ...browserEnv,
-      VERCEL_CHANGED_ROUTES: plan.routes.join(','),
-    },
-  );
+  const focusedEnv = { ...browserEnv, VERCEL_CHANGED_ROUTES: plan.routes.join(',') };
+  if (specs.length > 0) {
+    run('npx', ['playwright', 'test', ...specs, '--project=chromium', '--max-failures=1'], focusedEnv);
+  }
+  if (plan.routes.length > 0) {
+    const projects = ['--project=chromium'];
+    if (process.env.CI_UNIFIED_PREFLIGHT === '1') {
+      projects.push('--project=webkit-ipad', '--project=webkit-iphone');
+    }
+    mkdirSync('ci-browser-inventory', { recursive: true });
+    run('npx', ['playwright', 'test', routeSmoke, ...projects, '--max-failures=1',
+      '--reporter=list,json', '--output=test-results/changed-routes'], {
+      ...focusedEnv,
+      PLAYWRIGHT_JSON_OUTPUT_FILE: resolve('ci-browser-inventory/changed-routes.json'),
+    });
+  }
 } else {
   // Keep every importing spec. The timed runner proves its exact full-title
   // selection against this unfiltered population before starting a browser.

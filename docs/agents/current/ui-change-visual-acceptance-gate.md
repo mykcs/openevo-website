@@ -127,7 +127,7 @@ Predicted failure:
 
 Required falsification:
 
-- run the default phone check at **iPhone 18 Pro Max portrait 440 × 956 CSS px** and retain the desktop 1440px check; additional phone/tablet sizes only for a known failure or an explicitly required device;
+- run the [three primary device profiles](../../dev/CI/README.md#ordinary-device-acceptance). Use additional widths for a known breakpoint or a separate evidence requirement;
 - assert no document-level horizontal overflow;
 - assert critical text is not clipped by `overflow: hidden/clip`;
 - assert audited sibling items do not geometrically overlap;
