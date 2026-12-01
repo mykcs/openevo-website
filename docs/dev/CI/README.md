@@ -1,5 +1,8 @@
 # CI builds, routing and measured performance
 
+**Current PR portability scope:** Both required exact-head checks remain. Public PR CI runs the common `verify:deploy` once; `cloudflare-artifact-gate` runs its own routing/Access tests, `build:workers:pr-package` with the distinct shadow environment, artifact identity/security verification and Wrangler dry-run. The package-only mode is not a standalone release verdict; `build:workers:standby` and the manual recovery/publish path retain the complete validator. Do not reuse an ordinary-site dist for a different indexing/environment contract. No workflow triggers, provider, permission or deployment settings change.
+
+
 The first phase of BaseModel's CI optimization shipped in [#814](https://github.com/mykcs/basemodel/pull/814), with the risk-gated typography consumer correction merged in [#962](https://github.com/mykcs/basemodel/pull/962). That accepted two-workflow topology built the site twice in GitHub instead of seventeen times and reaches the combined browser-workflow terminal state sooner in the measured sample. **The sampled aggregate Runner time did not decrease.** The current merge/deployment authority remains [hosting architecture](../../agents/current/hosting-architecture.md); this record owns implementation qualification, measurements and rollback.
 
 ## Unified automatic graph (candidate qualification)
