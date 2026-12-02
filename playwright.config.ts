@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import { primaryDeviceProfiles, primaryDeviceSpecs } from './tests/e2e/device-profiles';
 
+const useFixedEvidence = process.env.PLAYWRIGHT_FIXED_EVIDENCE === '1';
 const useSystemChrome = process.env.PLAYWRIGHT_USE_SYSTEM_CHROME === '1';
 const reuseBuiltOutput = process.env.PLAYWRIGHT_REUSE_BUILD === '1';
 const previewPort = process.env.PLAYWRIGHT_PORT ?? '4327';
@@ -40,11 +42,22 @@ export default defineConfig({
     {
       name: 'chromium',
       use: {
-        ...devices['Desktop Chrome'],
+        ...(useFixedEvidence ? devices['Desktop Chrome'] : primaryDeviceProfiles.chromium),
         ...(useSystemChrome ? { channel: 'chrome' } : {}),
       },
     },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    ...(['webkit-ipad', 'webkit-iphone'] as const).map(name => ({
+      name,
+      testMatch: primaryDeviceSpecs,
+      use: primaryDeviceProfiles[name],
+    })),
+    // The sealed figure and regression populations use fixed viewport inputs.
+    // Their optional desktop WebKit context is separate from ordinary device runs.
+    ...(useFixedEvidence ? [{
+      name: 'webkit',
+      testIgnore: primaryDeviceSpecs,
+      use: { ...devices['Desktop Safari'] },
+    }] : []),
   ],
   webServer: {
     // Astro 7's preview command detaches into a background process, while

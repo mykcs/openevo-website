@@ -130,6 +130,7 @@ const automaticWorkers = Math.max(1, Math.min(4, Math.floor(visibleCpus / 2)));
 const hostedPlaywrightEnv = {
   CI: '1',
   PLAYWRIGHT_REUSE_BUILD: '1',
+  PLAYWRIGHT_FIXED_EVIDENCE: '1',
   PLAYWRIGHT_WORKERS: process.env.PLAYWRIGHT_WORKERS ?? String(automaticWorkers),
 };
 console.log(`[vercel-ui-gate] Playwright workers: ${hostedPlaywrightEnv.PLAYWRIGHT_WORKERS} (${visibleCpus} CPUs visible)`);
@@ -198,6 +199,7 @@ if (hostedFocused) {
   ], {
     ...hostedPlaywrightEnv,
     VERCEL_CHANGED_ROUTES: hostedPlan.routes.join(','),
+    PLAYWRIGHT_CHROMIUM_ROUTE_DIAGNOSTIC: '1',
   });
 } else if (resultsOverflowOnly) {
   run('npx', [

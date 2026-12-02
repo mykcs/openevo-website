@@ -260,6 +260,7 @@ jobs:
       CLOUD_FIGURE_AUDIT: '1'
       FIGURE_SOURCE_SHA: ${{ needs.plan.outputs.sha }}
       FIGURE_BROWSER: ${{ matrix.browser }}
+      PLAYWRIGHT_FIXED_EVIDENCE: '1'
       FIGURE_SHARD: ${{ matrix.shard }}
       FIGURE_SHARD_TOTAL: ${{ matrix.total }}
       FIGURE_REQUIRE_BASELINE: '1'
@@ -397,7 +398,13 @@ jobs:
       - name: Run the distinct Public core capture and Lab cases
         run: node scripts/ci-ui-gate.mjs extras
 
-      - name: Preserve core capture and Lab execution proof
+      - name: Run ordinary shell acceptance on iPad and iPhone
+        env:
+          PLAYWRIGHT_REUSE_BUILD: '1'
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ci-browser-extras/personal-devices.json
+        run: npx playwright test tests/e2e/global-header-visibility.spec.ts --project=webkit-ipad --project=webkit-iphone --workers=1 --reporter=list,json --output=test-results/personal-devices
+
+      - name: Preserve core, Lab and personal-device execution proof
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:

@@ -127,7 +127,7 @@ Predicted failure:
 
 Required falsification:
 
-- run the default phone check at **iPhone 18 Pro Max portrait 440 × 956 CSS px** and retain the desktop 1440px check; additional phone/tablet sizes only for a known failure or an explicitly required device;
+- run the [three primary device profiles](../../dev/CI/README.md#ordinary-device-acceptance). Use additional widths for a known breakpoint or a separate evidence requirement;
 - assert no document-level horizontal overflow;
 - assert critical text is not clipped by `overflow: hidden/clip`;
 - assert audited sibling items do not geometrically overlap;
@@ -224,9 +224,7 @@ The browser gate uses representative routes rather than pretending every one of 
 
 ### Viewports
 
-- **one default phone**: iPhone 18 Pro Max portrait, `440 × 956` CSS px (standard Display Zoom);
-- desktop: `1440 × 1000`.
-- a second phone/tablet width is opt-in only for a documented regression, supported-device contract, or explicit owner request. Browser viewport emulation must not be called a physical iPhone Safari test.
+Ordinary acceptance uses the [three primary device profiles](../../dev/CI/README.md#ordinary-device-acceptance) for desktop, iPad landscape and iPhone portrait. Existing scientific figures, printing and known breakpoints keep the fixture dimensions their assertions require. Browser viewport emulation does not establish physical iPhone or iPad Safari acceptance.
 
 ### Locales
 

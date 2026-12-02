@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { primaryDeviceTest as test, recordPrimaryDevice, tapWithTrustedEvent } from './device-profiles';
 import {
   bilingualStaticPaths,
   zhOnlyStaticPaths,
@@ -13,12 +14,13 @@ type HeaderState = {
   viewport: { width: number; height: number };
 };
 
-const headerStates: HeaderState[] = [
-  { name: 'iphone18-pro-max-light', theme: 'light', viewport: { width: 440, height: 956 } },
-  { name: 'iphone18-pro-max-dark', theme: 'dark', viewport: { width: 440, height: 956 } },
-  { name: 'desktop-light', theme: 'light', viewport: { width: 1440, height: 1000 } },
-  { name: 'desktop-dark', theme: 'dark', viewport: { width: 1440, height: 1000 } },
-];
+function headerStates(page: Page): HeaderState[] {
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error('The global header requires a fixed device viewport');
+  return (['light', 'dark'] as const).map(theme => ({
+    name: `${viewport.width}px ${theme}`, theme, viewport,
+  }));
+}
 
 const staticPublicRoutes = [...new Set([
   ...bilingualStaticPaths,
@@ -33,21 +35,10 @@ const dynamicTemplateRoutes = [
   '/papers/seed/',
 ] as const;
 
-const chromiumRoutePaths = [...new Set([
+const globalHeaderRoutePaths = [...new Set([
   ...staticPublicRoutes,
   ...dynamicTemplateRoutes,
 ])];
-
-const webkitRepresentativeRoutes = [
-  '/',
-  '/guide/',
-  '/models/qwen2-5-3b-instruct/',
-  '/papers/seed/',
-  '/workspace/',
-  '/research/seed-openevo/flow/',
-  '/research/seed-openevo/study/',
-  '/research/seed-openevo/study/results/',
-] as const;
 
 const fallbackRoute = '/__header-gate-404__/';
 
@@ -58,7 +49,6 @@ async function settleLayout(page: Page) {
 }
 
 async function assertGlobalHeader(page: Page, path: string, state: HeaderState) {
-  await page.setViewportSize(state.viewport);
   await page.evaluate((theme: Theme) => {
     document.documentElement.dataset.theme = theme;
   }, state.theme);
@@ -167,10 +157,7 @@ for (let shardIndex = 0; shardIndex < globalHeaderRouteShardCount; shardIndex +=
     await page.addInitScript(() => localStorage.setItem('atlas-theme', 'light'));
 
     expect(staticPublicRoutes.length, 'public static route registry unexpectedly shrank').toBeGreaterThan(40);
-    const allRoutePaths = testInfo.project.name === 'chromium'
-      ? chromiumRoutePaths
-      : [...webkitRepresentativeRoutes];
-    const routePaths = partitionRoundRobin(allRoutePaths, globalHeaderRouteShardCount)[shardIndex]!;
+    const routePaths = partitionRoundRobin(globalHeaderRoutePaths, globalHeaderRouteShardCount)[shardIndex]!;
 
     // Keep the existing per-route budget. Splitting changes scheduling granularity
     // only: every route and every geometry/theme assertion remains unchanged.
@@ -178,14 +165,13 @@ for (let shardIndex = 0; shardIndex < globalHeaderRouteShardCount; shardIndex +=
     test.setTimeout(Math.max(120_000, routePaths.length * perRouteBudgetMs));
     expect(routePaths.length, `header route shard ${shardIndex + 1} unexpectedly empty`).toBeGreaterThan(0);
 
-    for (const path of routePaths) {
+    for (const [index, path] of routePaths.entries()) {
       await test.step(path, async () => {
         const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
         expect(response?.status(), `${path}: public route must render successfully`).toBe(200);
 
-        // One navigation per route is enough: theme attributes and media queries are
-        // switched live so the same page is checked at iPhone 18 Pro Max 440 / desktop 1440 and light / dark.
-        for (const state of headerStates) {
+        if (index === 0) await recordPrimaryDevice(page, testInfo);
+        for (const state of headerStates(page)) {
           await assertGlobalHeader(page, path, state);
         }
       });
@@ -193,69 +179,73 @@ for (let shardIndex = 0; shardIndex < globalHeaderRouteShardCount; shardIndex +=
   });
 }
 
-test('responsive navigation controls remain operable instead of merely visible', async ({ page }) => {
+test('responsive navigation controls remain operable instead of merely visible', async ({ page, hasTouch }, testInfo) => {
   await page.addInitScript(() => localStorage.setItem('atlas-theme', 'light'));
-  await page.setViewportSize({ width: 440, height: 956 });
   await page.goto('/research/seed-openevo/study/results/', { waitUntil: 'domcontentloaded' });
 
-  const toggle = page.locator('[data-menu-toggle]');
-  const mobileMenu = page.locator('[data-mobile-menu]');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(mobileMenu).toHaveAttribute('aria-hidden', 'false');
-  await expect(mobileMenu).toBeVisible();
-  await expect(mobileMenu.locator('.mobile-journeys a').first()).toBeVisible();
-  await expect(mobileMenu.locator('.lang-switch')).toHaveCount(0);
+  if (page.viewportSize()!.width < 1081) {
+    const toggle = page.locator('[data-menu-toggle]');
+    const mobileMenu = page.locator('[data-mobile-menu]');
+    if (hasTouch) await tapWithTrustedEvent(toggle, testInfo);
+    else await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(mobileMenu).toHaveAttribute('aria-hidden', 'false');
+    await expect(mobileMenu).toBeVisible();
+    await expect(mobileMenu.locator('.mobile-journeys a').first()).toBeVisible();
+    await expect(mobileMenu.locator('.lang-switch')).toHaveCount(0);
 
-  const mobileGeometry = await mobileMenu.locator('.mobile-menu__inner').evaluate((inner) => {
-    const sections = [...inner.querySelectorAll<HTMLElement>('.mobile-menu__section')];
-    const controls = inner.querySelector<HTMLElement>('.mobile-menu__controls');
-    const innerRect = inner.getBoundingClientRect();
-    const sectionRects = sections.map((section) => section.getBoundingClientRect());
-    const controlsRect = controls?.getBoundingClientRect() ?? null;
-    return {
-      display: getComputedStyle(inner).display,
-      innerWidth: innerRect.width,
-      sectionRects: sectionRects.map((rect) => ({
-        top: rect.top,
-        bottom: rect.bottom,
-        width: rect.width,
-      })),
-      controlsRect: controlsRect ? {
-        top: controlsRect.top,
-        bottom: controlsRect.bottom,
-        width: controlsRect.width,
-      } : null,
-    };
-  });
-  expect(mobileGeometry.display, 'phone navigation shell must not reuse the legacy two-column tile grid').not.toBe('grid');
-  expect(mobileGeometry.sectionRects.length).toBeGreaterThanOrEqual(2);
-  for (const section of mobileGeometry.sectionRects) {
-    expect(section.width, 'each mobile navigation section should use the full menu reading width').toBeGreaterThan(mobileGeometry.innerWidth * 0.9);
+    const mobileGeometry = await mobileMenu.locator('.mobile-menu__inner').evaluate((inner) => {
+      const sections = [...inner.querySelectorAll<HTMLElement>('.mobile-menu__section')];
+      const controls = inner.querySelector<HTMLElement>('.mobile-menu__controls');
+      const innerRect = inner.getBoundingClientRect();
+      const sectionRects = sections.map((section) => section.getBoundingClientRect());
+      const controlsRect = controls?.getBoundingClientRect() ?? null;
+      return {
+        display: getComputedStyle(inner).display,
+        innerWidth: innerRect.width,
+        sectionRects: sectionRects.map((rect) => ({
+          top: rect.top,
+          bottom: rect.bottom,
+          width: rect.width,
+        })),
+        controlsRect: controlsRect ? {
+          top: controlsRect.top,
+          bottom: controlsRect.bottom,
+          width: controlsRect.width,
+        } : null,
+      };
+    });
+    expect(mobileGeometry.display, 'phone navigation shell must not reuse the legacy two-column tile grid').not.toBe('grid');
+    expect(mobileGeometry.sectionRects.length).toBeGreaterThanOrEqual(2);
+    for (const section of mobileGeometry.sectionRects) {
+      expect(section.width, 'each mobile navigation section should use the full menu reading width').toBeGreaterThan(mobileGeometry.innerWidth * 0.9);
+    }
+    expect(
+      mobileGeometry.sectionRects[1]!.top,
+      'mobile navigation sections must stack vertically rather than squeeze side-by-side',
+    ).toBeGreaterThanOrEqual(mobileGeometry.sectionRects[0]!.bottom - 1);
+    expect(mobileGeometry.controlsRect, 'mobile navigation controls must exist').not.toBeNull();
+    if (mobileGeometry.controlsRect) {
+      expect(mobileGeometry.controlsRect.width).toBeGreaterThan(mobileGeometry.innerWidth * 0.9);
+      expect(mobileGeometry.controlsRect.top).toBeGreaterThanOrEqual(mobileGeometry.sectionRects.at(-1)!.bottom - 1);
+    }
+
+    const themeToggle = mobileMenu.locator('[data-theme-toggle-mobile]');
+    if (hasTouch) await themeToggle.tap();
+    else await themeToggle.click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    await page.keyboard.press('Escape');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(mobileMenu).toHaveAttribute('aria-hidden', 'true');
+    await expect(toggle).toBeFocused();
+    return;
   }
-  expect(
-    mobileGeometry.sectionRects[1]!.top,
-    'mobile navigation sections must stack vertically rather than squeeze side-by-side',
-  ).toBeGreaterThanOrEqual(mobileGeometry.sectionRects[0]!.bottom - 1);
-  expect(mobileGeometry.controlsRect, 'mobile navigation controls must exist').not.toBeNull();
-  if (mobileGeometry.controlsRect) {
-    expect(mobileGeometry.controlsRect.width).toBeGreaterThan(mobileGeometry.innerWidth * 0.9);
-    expect(mobileGeometry.controlsRect.top).toBeGreaterThanOrEqual(mobileGeometry.sectionRects.at(-1)!.bottom - 1);
-  }
 
-  await mobileMenu.locator('[data-theme-toggle-mobile]').click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-
-  await page.keyboard.press('Escape');
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(mobileMenu).toHaveAttribute('aria-hidden', 'true');
-  await expect(toggle).toBeFocused();
-
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/research/seed-openevo/study/results/', { waitUntil: 'domcontentloaded' });
   const resourceMenu = page.locator('[data-resource-menu]');
   const resourceSummary = resourceMenu.locator('summary');
-  await resourceSummary.click();
+  if (hasTouch) await tapWithTrustedEvent(resourceSummary, testInfo);
+  else await resourceSummary.click();
   await expect(resourceMenu).toHaveAttribute('open', '');
   await expect(resourceMenu.locator('.resource-menu__panel')).toBeVisible();
   const firstResourceLink = resourceMenu.locator('.resource-menu__links a').first();
@@ -266,21 +256,24 @@ test('responsive navigation controls remain operable instead of merely visible',
   await expect(resourceSummary).toBeFocused();
 });
 
-test('shared navigation does not promote the model catalog as a direct destination', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+test('shared navigation does not promote the model catalog as a direct destination', async ({ page, hasTouch }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  const resourceMenu = page.locator('[data-resource-menu]');
-  await resourceMenu.locator('summary').click();
-  await expect(resourceMenu.locator('.resource-menu__links a[href="/models/"]')).toHaveCount(0);
+  if (page.viewportSize()!.width < 1081) {
+    const toggle = page.locator('[data-menu-toggle]');
+    if (hasTouch) await toggle.tap();
+    else await toggle.click();
+    await expect(page.locator('.mobile-utility-links a[href="/models/"]')).toHaveCount(0);
+  } else {
+    const resourceMenu = page.locator('[data-resource-menu]');
+    const summary = resourceMenu.locator('summary');
+    if (hasTouch) await summary.tap();
+    else await summary.click();
+    await expect(resourceMenu.locator('.resource-menu__links a[href="/models/"]')).toHaveCount(0);
+  }
 
   await page.goto('/research/seed-openevo/flow/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.research-navigation__links a[href="/models/qwen2-5-3b-instruct/#experiment-setup"]')).toHaveCount(0);
   await expect(page.locator('.research-navigation__links').getByRole('link', { name: '模型', exact: true })).toHaveCount(0);
-
-  await page.setViewportSize({ width: 440, height: 956 });
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-menu-toggle]').click();
-  await expect(page.locator('.mobile-utility-links a[href="/models/"]')).toHaveCount(0);
 });
 
 test('404 fallback keeps a usable global navigation escape hatch', async ({ page }) => {
@@ -288,7 +281,7 @@ test('404 fallback keeps a usable global navigation escape hatch', async ({ page
   const response = await page.goto(fallbackRoute, { waitUntil: 'domcontentloaded' });
   expect(response?.status(), 'deliberate missing route should resolve through the 404 page').toBe(404);
 
-  for (const state of headerStates) {
+  for (const state of headerStates(page)) {
     await assertGlobalHeader(page, fallbackRoute, state);
   }
 });

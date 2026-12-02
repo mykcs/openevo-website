@@ -113,7 +113,7 @@ export default defineConfig({ ...base,
       const result = spawn(process.execPath, [...common, ...(listing ? ['--list', '--reporter=json'] : ['--reporter=list,json'])], {
         cwd, stdio: 'inherit', timeout: 1_200_000,
         env: { ...process.env, ...env, CI: '1', CLOUD_FIGURE_AUDIT: '1', FIGURE_SOURCE_SHA: receipt.subjectSha,
-          PLAYWRIGHT_REUSE_BUILD: '1', PLAYWRIGHT_WORKERS: '1', PLAYWRIGHT_JSON_OUTPUT_FILE: path },
+          PLAYWRIGHT_REUSE_BUILD: '1', PLAYWRIGHT_FIXED_EVIDENCE: '1', PLAYWRIGHT_WORKERS: '1', PLAYWRIGHT_JSON_OUTPUT_FILE: path },
       });
       receipt[listing ? 'discoveryWallMs' : 'executionWallMs'] = performance.now() - start;
       if (result.error || result.status !== 0) {

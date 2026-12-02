@@ -10,6 +10,7 @@ const vercelUiGate = read('../../scripts/vercel-ui-gate.mjs');
 const browserGate = read('../../tests/e2e/ui-safety.spec.ts');
 const canonicalFigureGate = read('../../tests/e2e/canonical-research-figures.spec.ts');
 const webShopThemeGate = read('../../tests/e2e/webshop-training-theme.spec.ts');
+const primaryDevices = read('../../tests/e2e/device-profiles.ts');
 const headerVisibilityGate = read('../../tests/e2e/global-header-visibility.spec.ts');
 const headerBreakpointGate = read('../../tests/e2e/global-header-breakpoints.spec.ts');
 const researchGeometryGate = read('../../tests/e2e/research-explainer-layout.spec.ts');
@@ -113,10 +114,6 @@ describe('UI visual acceptance gate contract', () => {
       'dynamicTemplateRoutes',
       '[data-site-header]',
       '#main-content.site-main',
-      "theme: 'light'",
-      "theme: 'dark'",
-      'width: 440',
-      'width: 1440',
       '.desktop-nav',
       '[data-menu-toggle]',
       'global site header must be visible after computed CSS',
@@ -127,7 +124,12 @@ describe('UI visual acceptance gate contract', () => {
       'mobile navigation sections must stack vertically rather than squeeze side-by-side',
       '/__header-gate-404__/',
     ]) expect(headerVisibilityGate).toContain(term);
-    expect(headerVisibilityGate).toContain("testInfo.project.name === 'chromium'");
+    expect(headerVisibilityGate).toContain("['light', 'dark'] as const");
+    expect(headerVisibilityGate).toContain('recordPrimaryDevice(page, testInfo)');
+    expect(headerVisibilityGate).not.toContain('setViewportSize');
+    for (const viewport of ['width: 1440, height: 900', 'width: 1376, height: 1032', 'width: 440, height: 956']) {
+      expect(primaryDevices).toContain(viewport);
+    }
     expect(headerVisibilityGate).toContain('public route must render successfully');
     expect(headerVisibilityGate).toContain('public static route registry unexpectedly shrank');
   });
@@ -231,6 +233,8 @@ describe('UI visual acceptance gate contract', () => {
     expect(policy).toContain('npm run test:ui');
     expect(policy).toContain('npm run test:ui:all');
     expect(policy).toContain('light → dark → light');
-    expect(policy).toContain('440 × 956');
+    expect(policy).toContain('[three primary device profiles](../../dev/CI/README.md#ordinary-device-acceptance)');
+    expect(read('../../docs/dev/CI/README.md')).toContain('portrait WebKit at 440 × 956');
+    expect(primaryDevices).toContain('width: 440, height: 956');
   });
 });
