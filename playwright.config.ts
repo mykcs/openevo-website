@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { primaryDeviceProfiles, primaryDeviceSpecs } from './tests/e2e/device-profiles';
 
+const useFixedEvidence = process.env.PLAYWRIGHT_FIXED_EVIDENCE === '1';
 const useSystemChrome = process.env.PLAYWRIGHT_USE_SYSTEM_CHROME === '1';
 const reuseBuiltOutput = process.env.PLAYWRIGHT_REUSE_BUILD === '1';
 const previewPort = process.env.PLAYWRIGHT_PORT ?? '4327';
@@ -41,7 +42,7 @@ export default defineConfig({
     {
       name: 'chromium',
       use: {
-        ...primaryDeviceProfiles.chromium,
+        ...(useFixedEvidence ? devices['Desktop Chrome'] : primaryDeviceProfiles.chromium),
         ...(useSystemChrome ? { channel: 'chrome' } : {}),
       },
     },
@@ -52,7 +53,7 @@ export default defineConfig({
     })),
     // The sealed figure and regression populations use fixed viewport inputs.
     // Their optional desktop WebKit context is separate from ordinary device runs.
-    ...(process.env.PLAYWRIGHT_FIXED_EVIDENCE === '1' ? [{
+    ...(useFixedEvidence ? [{
       name: 'webkit',
       testIgnore: primaryDeviceSpecs,
       use: { ...devices['Desktop Safari'] },

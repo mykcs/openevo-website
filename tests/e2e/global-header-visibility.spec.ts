@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { recordPrimaryDevice } from './device-profiles';
+import { expect, type Page } from '@playwright/test';
+import { primaryDeviceTest as test, recordPrimaryDevice, tapWithTrustedEvent } from './device-profiles';
 import {
   bilingualStaticPaths,
   zhOnlyStaticPaths,
@@ -179,14 +179,14 @@ for (let shardIndex = 0; shardIndex < globalHeaderRouteShardCount; shardIndex +=
   });
 }
 
-test('responsive navigation controls remain operable instead of merely visible', async ({ page, hasTouch }) => {
+test('responsive navigation controls remain operable instead of merely visible', async ({ page, hasTouch }, testInfo) => {
   await page.addInitScript(() => localStorage.setItem('atlas-theme', 'light'));
   await page.goto('/research/seed-openevo/study/results/', { waitUntil: 'domcontentloaded' });
 
   if (page.viewportSize()!.width < 1081) {
     const toggle = page.locator('[data-menu-toggle]');
     const mobileMenu = page.locator('[data-mobile-menu]');
-    if (hasTouch) await toggle.tap();
+    if (hasTouch) await tapWithTrustedEvent(toggle, testInfo);
     else await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(mobileMenu).toHaveAttribute('aria-hidden', 'false');
@@ -244,7 +244,7 @@ test('responsive navigation controls remain operable instead of merely visible',
 
   const resourceMenu = page.locator('[data-resource-menu]');
   const resourceSummary = resourceMenu.locator('summary');
-  if (hasTouch) await resourceSummary.tap();
+  if (hasTouch) await tapWithTrustedEvent(resourceSummary, testInfo);
   else await resourceSummary.click();
   await expect(resourceMenu).toHaveAttribute('open', '');
   await expect(resourceMenu.locator('.resource-menu__panel')).toBeVisible();

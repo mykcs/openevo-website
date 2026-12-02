@@ -144,6 +144,7 @@ console.log(`[ci-ui-gate] fresh Playwright transform cache: ${transformCacheDir}
 const browserEnv = {
   CI: '1',
   PLAYWRIGHT_REUSE_BUILD: '1',
+  PLAYWRIGHT_FIXED_EVIDENCE: '1',
   PLAYWRIGHT_WORKERS: process.env.PLAYWRIGHT_WORKERS ?? '1',
   PWTEST_CACHE_DIR: transformCacheDir,
 };
@@ -259,13 +260,15 @@ if (plan.mode === 'focused') {
   }
   if (plan.routes.length > 0) {
     const projects = ['--project=chromium'];
-    if (process.env.CI_UNIFIED_PREFLIGHT === '1') {
+    const unified = process.env.CI_UNIFIED_PREFLIGHT === '1';
+    if (unified) {
       projects.push('--project=webkit-ipad', '--project=webkit-iphone');
     }
     mkdirSync('ci-browser-inventory', { recursive: true });
     run('npx', ['playwright', 'test', routeSmoke, ...projects, '--max-failures=1',
       '--reporter=list,json', '--output=test-results/changed-routes'], {
       ...focusedEnv,
+      PLAYWRIGHT_CHROMIUM_ROUTE_DIAGNOSTIC: unified ? '0' : '1',
       PLAYWRIGHT_JSON_OUTPUT_FILE: resolve('ci-browser-inventory/changed-routes.json'),
     });
   }

@@ -333,4 +333,15 @@ test('primary device discovery gives each ordinary case one Chromium and two mob
   assert.ok(fixed.suites.length > 0);
   assert.ok(fixed.suites.every(suite => suite.file.endsWith('global-header-breakpoints.spec.ts')));
   assert.deepEqual(counts(fixed.suites), { webkit: 2 });
+
+  const provider = list([specs[1], '--project=chromium'], {
+    PLAYWRIGHT_FIXED_EVIDENCE: '1',
+    PLAYWRIGHT_CHROMIUM_ROUTE_DIAGNOSTIC: '1',
+    VERCEL_CHANGED_ROUTES: '/,/guide/',
+  });
+  assert.deepEqual(counts(provider.suites), { chromium: 8 });
+  const providerCases = canonicalJsonTests(provider, { browser: 'chromium' });
+  for (const width of [1440, 440]) {
+    assert.equal(providerCases.filter(item => item.title.startsWith(`Chromium diagnostic ${width}px `)).length, 4);
+  }
 });
