@@ -233,6 +233,8 @@ describe('UI visual acceptance gate contract', () => {
     expect(policy).toContain('npm run test:ui');
     expect(policy).toContain('npm run test:ui:all');
     expect(policy).toContain('light → dark → light');
-    expect(policy).toContain('440 × 956');
+    expect(policy).toContain('[three primary device profiles](../../dev/CI/README.md#ordinary-device-acceptance)');
+    expect(read('../../docs/dev/CI/README.md')).toContain('portrait WebKit at 440 × 956');
+    expect(primaryDevices).toContain('width: 440, height: 956');
   });
 });
