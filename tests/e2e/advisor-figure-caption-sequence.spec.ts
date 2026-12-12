@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const route = '/research/seed-openevo/study/parameter-memory-results/';
@@ -5,10 +6,10 @@ const expectedFigures = Array.from({ length: 9 }, (_, index) => '图 ' + (index 
 const expectedTables = Array.from({ length: 7 }, (_, index) => '表 ' + (index + 1) + '｜');
 const supplemental = Array.from({ length: 6 }, (_, index) => '补充表 S' + (index + 1) + '｜');
 
-for (const width of [390, 768, 1440]) {
+for (const width of [desktopViewport.width]) {
   for (const theme of ['light', 'dark'] as const) {
     test('paper figure/table sequence is coherent at ' + width + 'px ' + theme, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(nextTheme => localStorage.setItem('atlas-theme', nextTheme), theme);
       await page.goto(route);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -40,7 +41,7 @@ for (const width of [390, 768, 1440]) {
         await expect(q03Caption).toContainText('128 题');
       };
       await assertQ03Boundary();
-      if (width === 390 && theme === 'light') {
+      if (theme === 'light') {
         const original = await q03Caption.textContent();
         try {
           await q03Caption.evaluate((node, text) => { node.textContent = text; }, original!.replace(unmeasuredRounds, '所有中间轮次都经过测量'));

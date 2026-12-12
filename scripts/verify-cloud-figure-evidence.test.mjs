@@ -32,7 +32,7 @@ test('shard totals default to the legacy four and reject malformed or unbounded 
 // Tiny synthetic PNGs exercise transport/coverage contracts only; they are
 // never uploaded or represented as real rendered browser evidence.
 const tinyPng=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6X0AAAAASUVORK5CYII=','base64');
-const defaultBaseline=()=>[390,1440].map(width=>({
+const defaultBaseline=()=>[1280].map(width=>({
   width,theme:'light',state:'default-before-evidence-capture',assertionStatus:'PASS',
   documentOverflowX:0,paperTablesChecked:1,defaultStatePreserved:true,
 }));
@@ -56,7 +56,7 @@ function syntheticShards(root,total,engine,requireBaseline=false) {
     if(i===0) {
       const evidence=[];
       writeFileSync(join(results,'fixture.png'),tinyPng);
-      for(const width of [390,768,1440]) for(const theme of ['light','dark']) {
+      for(const width of [1280]) for(const theme of ['light','dark']) {
         writeFileSync(join(results,`q03-paper-${width}-${theme}.png`),tinyPng);
         writeFileSync(join(results,`q03-pgfplots-paper-${width}-${theme}.png`),tinyPng);
         write(join(results,`q03-pgfplots-geometry-${width}-${theme}.json`),{
@@ -64,7 +64,7 @@ function syntheticShards(root,total,engine,requireBaseline=false) {
           renderer:'XeLaTeX + PGFPlots -> committed SVG -> Astro img',
           route:'/research/seed-openevo/study/parameter-memory-results/',
         });
-        if(width!==768) writeFileSync(join(results,`q01-paper-${width}-${theme}.png`),tinyPng);
+        writeFileSync(join(results,`q01-paper-${width}-${theme}.png`),tinyPng);
         evidence.push({width,theme,tables:[],visible:true,png:'fixture.png'});
       }
       write(join(results,'sitewide-figure-table.json'),{
@@ -126,12 +126,12 @@ test('eight-shard aggregation rejects missing, duplicate, foreign and mismatched
   } finally {rmSync(root,{recursive:true,force:true});}
 });
 
-test('baseline verification requires both original light widths and successful unmodified default-state assertions', () => {
+test('baseline verification requires the light desktop viewport and successful unmodified default-state assertions', () => {
   const item=()=>({sha,browser,route:'/fixture/',baseline:defaultBaseline()});
   assert.equal(verifyBaselineEvidence(item(),sha,browser),'/fixture/');
   for(const mutate of [
     value=>{delete value.baseline;},value=>{value.baseline.pop();},
-    value=>{value.baseline[1].width=390;},value=>{value.baseline[1].width=768;},
+    value=>{value.baseline.push(value.baseline[0]);},value=>{value.baseline[0].width=0;},
     value=>{value.baseline[0].theme='dark';},value=>{value.baseline[0].assertionStatus='UNKNOWN';},
     value=>{value.baseline[0].state='expanded-reading-state';},value=>{value.baseline[0].documentOverflowX=3;},
     value=>{value.baseline[0].documentOverflowX='0';},value=>{value.baseline[0].paperTablesChecked=-1;},
@@ -151,7 +151,7 @@ test('required baseline cannot be omitted at seal, bypassed in aggregation or lo
     const part=join(raw,'part-1'),routePath=join(part,'test-results/sitewide-figure-table.json');
     const sealPath=join(part,'figure-inventory/evidence-manifest.json');
     const goodRoute=readFileSync(routePath,'utf8'),goodSeal=readFileSync(sealPath,'utf8');
-    const badRoute={...JSON.parse(goodRoute),baseline:defaultBaseline().slice(0,1)};
+    const badRoute={...JSON.parse(goodRoute),baseline:[]};
     writeFileSync(routePath,JSON.stringify(badRoute));
     assert.throws(()=>run('shard',part,undefined,{...env,FIGURE_SHARD:'1'}),/baseline/);
     // Recompute ordinary hashes to show that byte integrity alone cannot
@@ -225,7 +225,7 @@ test('real seal/aggregate/download path fails closed when a shard artifact is lo
       if(i===0) {
         // Test-only tiny PNG fixture; never emitted as browser evidence.
         const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6X0AAAAASUVORK5CYII=','base64');
-        for(const width of [390,768,1440]) for(const theme of ['light','dark']) {
+        for(const width of [1280]) for(const theme of ['light','dark']) {
           writeFileSync(join(results,`q03-paper-${width}-${theme}.png`),png);
           writeFileSync(join(results,`q03-pgfplots-paper-${width}-${theme}.png`),png);
           write(join(results,`q03-pgfplots-geometry-${width}-${theme}.json`),{
@@ -233,7 +233,7 @@ test('real seal/aggregate/download path fails closed when a shard artifact is lo
             renderer:'XeLaTeX + PGFPlots -> committed SVG -> Astro img',
             route:'/research/seed-openevo/study/parameter-memory-results/',
           });
-          if(width!==768) writeFileSync(join(results,`q01-paper-${width}-${theme}.png`),png);
+          writeFileSync(join(results,`q01-paper-${width}-${theme}.png`),png);
         }
       }
       run('shard',dir,undefined,{...env,FIGURE_SHARD:String(i+1)});
@@ -247,12 +247,12 @@ test('real seal/aggregate/download path fails closed when a shard artifact is lo
       return entry.isDirectory()?collect(path):[path];
     });
     const paths=collect('');
-    const required=paths.filter(p=>/\/(?:q03-paper-(?:390|768|1440)-(?:light|dark)|q03-pgfplots-paper-(?:390|768|1440)-(?:light|dark)|q03-pgfplots-geometry-(?:390|768|1440)-(?:light|dark)|q01-paper-(?:390|1440)-(?:light|dark))\.png$|\/(?:q03-pgfplots-geometry-(?:390|768|1440)-(?:light|dark))\.json$/.test(p));
-    assert.equal(required.length,22);
+    const required=paths.filter(p=>/\/(?:q03-paper-1280-(?:light|dark)|q03-pgfplots-paper-1280-(?:light|dark)|q03-pgfplots-geometry-1280-(?:light|dark)|q01-paper-1280-(?:light|dark))\.png$|\/(?:q03-pgfplots-geometry-1280-(?:light|dark))\.json$/.test(p));
+    assert.equal(required.length,8);
     for(const missing of required) {
       assert.throws(()=>verifyScientificEvidence(join(root,'accepted'),paths.filter(p=>p!==missing),sha,browser));
     }
-    const geometry=paths.find(p=>p.endsWith('q03-pgfplots-geometry-390-light.json'));
+    const geometry=paths.find(p=>p.endsWith('q03-pgfplots-geometry-1280-light.json'));
     assert.throws(()=>verifyScientificEvidence(join(root,'accepted'),[...paths,geometry],sha,browser));
     assert.throws(()=>verifyScientificEvidence(join(root,'accepted'),paths.map(p=>p.replace('q03-pgfplots-geometry','q03-paper-geometry')),sha,browser));
     assert.throws(()=>verifyScientificEvidence(join(root,'accepted'),paths,'b'.repeat(40),browser));

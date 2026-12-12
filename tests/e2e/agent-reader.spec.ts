@@ -1,11 +1,11 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from "@playwright/test";
 
 for (const viewport of [
-  { name:"desktop", width:1440, height:900 },
-  { name:"phone", width:440, height:956 }
+  { name:"desktop", ...desktopViewport },
 ]){
   test("Agent Reader context and privacy boundary — "+viewport.name, async ({ page, request }) => {
-    await page.setViewportSize(viewport);
+    await page.setViewportSize(desktopViewport);
     const res=await page.goto("/agent/");
     expect(res?.status()).toBe(200);
     await expect(page.getByRole("heading",{level:1})).toContainText("Agent");

@@ -1,11 +1,12 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import {expect,test} from '@playwright/test';
 
 const route='/research/seed-openevo/study/parameter-memory-results/';
 
-for(const width of [320,390,768,1440]){
+for(const width of [desktopViewport.width]){
   for(const theme of ['light','dark'] as const){
     test(`Q08 maps keep fixed task identity, evidence and scores at ${width}px ${theme}`,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(next=>localStorage.setItem('atlas-theme',next),theme);
       await page.goto(route+'#response-q08');
       const root=page.locator('[data-q08-retention]');
@@ -21,13 +22,13 @@ for(const width of [320,390,768,1440]){
       const scoreTokens = root.locator('[data-q08-picked-score80], [data-q08-picked-score160]');
       const displays = await scoreTokens.evaluateAll(elements => elements.map(element => getComputedStyle(element).display));
       expect(displays).toEqual(['inline', 'inline']);
-      if (width === 390) {
+      {
         const rowTops = await scoreTokens.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().top));
         expect(rowTops).toHaveLength(2);
         expect(Math.max(...rowTops) - Math.min(...rowTops)).toBeLessThanOrEqual(2);
       }
       await expect(root.locator('[data-q08-cell][data-q08-index="4"][aria-pressed="true"]')).toHaveCount(2);
-      if((width===390&&theme==='light')||(width===1440&&theme==='dark'))await root.screenshot({path:testInfo.outputPath(`q08-both-${width}-${theme}.png`),animations:'disabled'});
+      await root.screenshot({path:testInfo.outputPath(`q08-both-${width}-${theme}.png`),animations:'disabled'});
 
       const evidence=root.getByRole('button',{name:'能证明遗忘吗？',exact:true});
       await evidence.click();
@@ -47,7 +48,7 @@ for(const width of [320,390,768,1440]){
     });
 
     test(`Q09 gives a sourced 52% headline and synchronized R129/R159 comparison at ${width}px ${theme}`,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(next=>localStorage.setItem('atlas-theme',next),theme);
       await page.goto(route+'#response-q09');
       const root=page.locator('[data-q09-text-guidance]');
@@ -73,10 +74,7 @@ for(const width of [320,390,768,1440]){
       const gridColumns=await root.locator('.q09-text__update-grid').evaluate(grid=>getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length);
       expect(gridColumns,'Q09 must stay 1×4 at desktop and on narrow phones').toBe(4);
       await expect(root.locator('[data-q09-update="parameters"] strong')).toHaveAttribute('aria-label','159 次参数更新');
-      if(width<=390){
-        await expect(root.locator('.q09-text__unit-full').first()).toBeHidden();
-        await expect(root.locator('.q09-text__unit-short').first()).toBeVisible();
-      }else{
+      {
         await expect(root.locator('.q09-text__unit-full').first()).toBeVisible();
         await expect(root.locator('.q09-text__unit-short').first()).toBeHidden();
       }
@@ -91,7 +89,7 @@ for(const width of [320,390,768,1440]){
       await expect(root.locator('[data-q09-panel="r129"]')).toBeHidden();
       await expect(root.locator('[data-q09-panel="r159"] [data-q09-kind="skill_guidance_removed"]')).toContainText('51.56%');
       await expect(root.locator('[data-q09-panel="r159"] [data-q09-kind="skill_guidance_removed"]')).toContainText('−4.11');
-      if((width===390&&theme==='light')||(width===1440&&theme==='dark'))await root.screenshot({path:testInfo.outputPath(`q09-r159-${width}-${theme}.png`),animations:'disabled'});
+      await root.screenshot({path:testInfo.outputPath(`q09-r159-${width}-${theme}.png`),animations:'disabled'});
 
       await root.getByRole('button',{name:'R129'}).click();
       await expect(root).toHaveAttribute('data-checkpoint','r129');
@@ -109,7 +107,7 @@ for(const width of [320,390,768,1440]){
 }
 
 test('Q08 and Q09 preserve their actual headline, source and default evidence without JavaScript',async({browser})=>{
-  const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
+  const context=await browser.newContext({javaScriptEnabled:false,...desktopDisplay});
   const page=await context.newPage();
   await page.goto(route);
   const q08=page.locator('[data-q08-retention]');

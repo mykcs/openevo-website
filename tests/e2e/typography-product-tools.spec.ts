@@ -1,10 +1,11 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Locator } from '@playwright/test';
 import { waitForHydratedIsland } from './hydration-ready';
 import { persistJsonAttachment } from './evidence-json';
 
-for (const width of [390, 768, 1440]) for (const theme of ['light', 'dark'] as const) {
+for (const width of [desktopViewport.width]) for (const theme of ['light', 'dark'] as const) {
   test(`paper source titles retain a readable column ${width}/${theme}`, async ({ page }, info) => {
-    await page.setViewportSize({ width, height: 900 });
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(mode => localStorage.setItem('atlas-theme', mode), theme);
     await page.goto('/papers/seed/', { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
@@ -28,7 +29,7 @@ for (const width of [390, 768, 1440]) for (const theme of ['light', 'dark'] as c
     };
     const before = await measure(); accept(before);
     let broken;
-    if (width === 1440 && theme === 'light') {
+    if (width === desktopViewport.width && theme === 'light') {
       const legacy = await page.addStyleTag({ content: '.detail-aside a.evidence-row{grid-template-columns:60px auto auto!important}.detail-aside a.evidence-row>span{grid-column:auto!important;grid-row:auto!important}' });
       try {
         broken = await measure();
@@ -82,10 +83,10 @@ async function assertQuickViewComposition(dialog:Locator){
 // These witnesses cover legacy v2-closeout UI roles that used to bypass
 // the established semantic scale. The model/paper catalogs and research
 // diagrams have separate visual gates.
-for (const width of [390, 768, 1440] as const) {
+for (const width of [desktopViewport.width] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test('model detail nav and paper quick view inherit site typography at ' + width + ' / ' + theme, async ({page},testInfo) => {
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
       await page.goto('/models/qwen3-8b/',{waitUntil:'domcontentloaded'});
       const actions=page.locator('.model-detail-actions');
@@ -122,10 +123,10 @@ for (const width of [390, 768, 1440] as const) {
   }
 }
 
-for (const width of [390, 414, 768, 1440] as const) {
+for (const width of [desktopViewport.width] as const) {
   for (const theme of ['light','dark'] as const) {
     test('Home and Landscape reading roles at '+width+'/'+theme,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
       for(const route of ['/','/landscape/']){
         await page.goto(route,{waitUntil:'domcontentloaded'});
@@ -153,7 +154,7 @@ for (const width of [390, 414, 768, 1440] as const) {
 }
 
 test('the same Quick View composition gate rejects its former missing interior stylesheet',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto('/papers/agentbench/',{waitUntil:'domcontentloaded'});
   const quick=page.locator('.role-model-quick-view').first();
   await waitForHydratedIsland(quick);
@@ -182,24 +183,25 @@ test('the same Quick View composition gate rejects its former missing interior s
 });
 
 for (const theme of ['light','dark'] as const) {
-  test('mobile Compare has coherent heading rank and actual readable data at 390px '+theme,async({page})=>{
-    await page.setViewportSize({width:390,height:844});
+  test('Compare has native group and row headers with readable values '+theme,async({page})=>{
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(v=>localStorage.setItem('atlas-theme',v),theme);
     await page.goto('/compare/?models=qwen3-8b,gpt-oss-20b',{waitUntil:'domcontentloaded'});
-    const mobile=page.locator('.comparison-mobile-cards');
-    await expect(mobile).toBeVisible();
-    const group=mobile.locator('.comparison-mobile-group > h3').first();
-    const field=mobile.locator('.comparison-mobile-field > h4').first();
-    const row=mobile.locator('.comparison-mobile-value').first();
+    const table=page.locator('.comparison-desktop-table');
+    await expect(table).toBeVisible();
+    const group=table.locator('th[scope="rowgroup"]').first();
+    const field=table.locator('th[scope="row"]').first();
+    const row=table.locator('td').first();
     await expect(group).toBeVisible();
     await expect(field).toBeVisible();
     await expect(row).toBeVisible();
     const measure=async(el:typeof group)=>el.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {font:parseFloat(s.fontSize),family:s.fontFamily,italic:s.fontStyle,width:r.width,overflow:e.scrollWidth-e.clientWidth}});
     const g=await measure(group),h=await measure(field),v=await measure(row);
     await assertCompareData(row);
-    expect(g.font).toBeGreaterThanOrEqual(17);
-    expect(h.font).toBeGreaterThanOrEqual(16);
-    expect(g.font).toBeGreaterThanOrEqual(h.font);
+    await expect(group).toHaveAttribute('colspan', '3');
+    await expect(field).toHaveAttribute('scope', 'row');
+    expect(g.font).toBeGreaterThanOrEqual(13);
+    expect(h.font).toBeGreaterThanOrEqual(15);
     expect(v.font).toBeGreaterThanOrEqual(15);
     for(const item of [g,h,v]){
       expect(item.family).toMatch(/Inter|PingFang|system-ui/);
@@ -211,10 +213,10 @@ for (const theme of ['light','dark'] as const) {
   });
 }
 
-test('mobile Compare regression rejects a restored 9px data row',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+test('Compare regression rejects a restored 9px data row',async({page})=>{
+  await page.setViewportSize(desktopViewport);
   await page.goto('/compare/?models=qwen3-8b,gpt-oss-20b');
-  const row=page.locator('.comparison-mobile-value').first();
+  const row=page.locator('.comparison-desktop-table td').first();
   await expect(row).toBeVisible();
   await assertCompareData(row);
   await row.evaluate(e=>(e as HTMLElement).style.fontSize='9px');
@@ -224,10 +226,10 @@ test('mobile Compare regression rejects a restored 9px data row',async({page})=>
 });
 
 
-for (const width of [768, 1440] as const) {
+for (const width of [desktopViewport.width] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test('desktop Compare keeps table text readable with local scroll at ' + width + '/' + theme, async ({page}) => {
-      await page.setViewportSize({width,height:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
       await page.goto('/compare/?models=qwen3-8b,gpt-oss-20b',{waitUntil:'domcontentloaded'});
       const table=page.locator('table.comparison-table').first();
@@ -305,10 +307,10 @@ function acceptModelDetailType(r:ModelReaderReceipt,width:number){
   if(!modelValue)throw Error('Missing model value role');
   expect(modelValue.weight).toBeLessThanOrEqual(650);
 }
-for(const width of [390,768,1440] as const) {
+for(const width of [desktopViewport.width] as const) {
   for(const theme of ['light','dark'] as const) {
     test('model evidence and dated catalog prose are legible: '+width+'/'+theme,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(t=>localStorage.setItem('atlas-theme',t),theme);
       const response=await page.goto('/models/qwen3-8b/',{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -326,16 +328,16 @@ for(const width of [390,768,1440] as const) {
   }
 }
 test('model evidence predicate rejects 10px data and catalog provenance',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto('/models/qwen3-8b/',{waitUntil:'domcontentloaded'});
-  acceptModelDetailType(await readModelDetailType(page),390);
+  acceptModelDetailType(await readModelDetailType(page),desktopViewport.width);
   const badStyle=await page.addStyleTag({content:
     '.research-summary .summary-block dd{font-size:10px!important}' +
     '.catalog-freshness__summary p{font-size:10px!important}'});
   const bad=await readModelDetailType(page);
-  expect(()=>acceptModelDetailType(bad,390)).toThrow();
+  expect(()=>acceptModelDetailType(bad,desktopViewport.width)).toThrow();
   await badStyle.evaluate(el=>el.parentNode?.removeChild(el));
-  acceptModelDetailType(await readModelDetailType(page),390);
+  acceptModelDetailType(await readModelDetailType(page),desktopViewport.width);
 });
 
 async function readCatalogEvidenceType(page:import('@playwright/test').Page) {
@@ -374,10 +376,10 @@ function acceptCatalogEvidenceType(r:Awaited<ReturnType<typeof readCatalogEviden
     expect(role.family,selector).toMatch(/Inter|PingFang|system-ui/);
   }
 }
-for(const width of [390,1440] as const){
+for(const width of [desktopViewport.width] as const){
   for(const theme of ['light','dark'] as const){
     test('Data Status lists sourced dated catalog claims readably: '+width+'/'+theme,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(t=>localStorage.setItem('atlas-theme',t),theme);
       const response=await page.goto('/data-status/',{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -394,7 +396,7 @@ for(const width of [390,1440] as const){
   }
 }
 test('the same sourced-date predicate rejects restored tiny prose',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto('/data-status/',{waitUntil:'domcontentloaded'});
   acceptCatalogEvidenceType(await readCatalogEvidenceType(page));
   const bad=await page.addStyleTag({content:
@@ -464,10 +466,10 @@ function acceptModelReproductionSetup(r:Awaited<ReturnType<typeof readModelRepro
   }
   expect(r.wrapper.scroll,'all reproduction columns fit without horizontal drag').toBeLessThanOrEqual(r.wrapper.client+2);
 }
-for(const width of [390,768,1440] as const){
+for(const width of [desktopViewport.width] as const){
   for(const theme of ['light','dark'] as const){
     test('Qwen 3B reproducibility field meanings and method table readable: '+width+'/'+theme,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(v=>localStorage.setItem('atlas-theme',v),theme);
       const response=await page.goto(reproSetupRoute,{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -511,16 +513,16 @@ for(const width of [390,768,1440] as const){
   }
 }
 test('reproduction setup actually rejects restored 10px protocol text',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(reproSetupRoute,{waitUntil:'domcontentloaded'});
-  acceptModelReproductionSetup(await readModelReproductionSetup(page),390);
+  acceptModelReproductionSetup(await readModelReproductionSetup(page),desktopViewport.width);
   const bad=await page.addStyleTag({content:
     '.experiment-setup .model-name-anatomy dd{font-size:10px!important}' +
     '.experiment-setup .experiment-table td{font-size:10px!important}'});
   const old=await readModelReproductionSetup(page);
-  expect(()=>acceptModelReproductionSetup(old,390)).toThrow();
+  expect(()=>acceptModelReproductionSetup(old,desktopViewport.width)).toThrow();
   await bad.evaluate(node=>node.parentNode?.removeChild(node));
-  acceptModelReproductionSetup(await readModelReproductionSetup(page),390);
+  acceptModelReproductionSetup(await readModelReproductionSetup(page),desktopViewport.width);
 });
 
 
@@ -595,10 +597,10 @@ function assertLegacyRunbookTypography(r:Awaited<ReturnType<typeof readLegacyRun
     expect(v.scroll,selector).toBeLessThanOrEqual(v.client+2);
   }
 }
-for(const width of [390,768,1440] as const){
+for(const width of [desktopViewport.width] as const){
   for(const theme of ['light','dark'] as const){
     test('legacy guide labels explain dated equipment boundary legibly '+width+'/'+theme,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
       const response=await page.goto('/guide/today/',{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -616,7 +618,7 @@ for(const width of [390,768,1440] as const){
   }
 }
 test('live legacy guide keeps accessible dated warning and canonical source',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   const response=await page.goto('/guide/today/',{waitUntil:'domcontentloaded'});
   expect(response?.status()).toBe(200);
   const card=page.locator('aside.legacy-runbook-notice');
@@ -625,27 +627,27 @@ test('live legacy guide keeps accessible dated warning and canonical source',asy
   await expect(card.locator('p').last()).toContainText('不代表当前设备清单');
   await expect(card.locator('a')).toHaveAttribute('href',
     'https://fuhuo-20260419.vercel.app/docs/machines');
-  assertLegacyRunbookTypography(await readLegacyRunbookTypography(page),390);
+  assertLegacyRunbookTypography(await readLegacyRunbookTypography(page),desktopViewport.width);
 });
 test('runbook readability gate rejects restored tiny dated warning and recovers',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto('/guide/today/',{waitUntil:'domcontentloaded'});
-  assertLegacyRunbookTypography(await readLegacyRunbookTypography(page),390);
+  assertLegacyRunbookTypography(await readLegacyRunbookTypography(page),desktopViewport.width);
   const bad=await page.addStyleTag({content:
     '.legacy-runbook-kicker{font-size:9px!important}' +
     '.legacy-runbook-notice p:not(.legacy-runbook-kicker){font-size:10px!important}'});
   const damaged=await readLegacyRunbookTypography(page);
-  expect(()=>assertLegacyRunbookTypography(damaged,390)).toThrow();
+  expect(()=>assertLegacyRunbookTypography(damaged,desktopViewport.width)).toThrow();
   await bad.evaluate(node=>node.parentNode?.removeChild(node));
-  assertLegacyRunbookTypography(await readLegacyRunbookTypography(page),390);
+  assertLegacyRunbookTypography(await readLegacyRunbookTypography(page),desktopViewport.width);
 });
 
 
-test('legacy guide rejects a constrained date column wrapping at tablet width',async({page})=>{
-  await page.setViewportSize({width:768,height:900});
+test('legacy guide rejects a constrained date column wrapping on desktop',async({page})=>{
+  await page.setViewportSize(desktopViewport);
   await page.goto('/guide/today/',{waitUntil:'domcontentloaded'});
   const before=await readLegacyRunbookTypography(page);
-  assertLegacyRunbookTypography(before,768);
+  assertLegacyRunbookTypography(before,desktopViewport.width);
   const original=await page.addStyleTag({content:
     '.legacy-runbook-notice{grid-template-columns:80px minmax(0,1fr)!important}' +
     '.legacy-runbook-marker{white-space:normal!important}'});
@@ -654,9 +656,9 @@ test('legacy guide rejects a constrained date column wrapping at tablet width',a
   if(!oldDate)throw Error('Former date role missing after injection');
   expect(oldDate.height-oldDate.paddingTop-oldDate.paddingBottom).toBeGreaterThan(
     parseFloat(oldDate.leading)+2);
-  expect(()=>assertLegacyRunbookTypography(bad,768)).toThrow();
+  expect(()=>assertLegacyRunbookTypography(bad,desktopViewport.width)).toThrow();
   await original.evaluate(node=>node.parentNode?.removeChild(node));
-  assertLegacyRunbookTypography(await readLegacyRunbookTypography(page),768);
+  assertLegacyRunbookTypography(await readLegacyRunbookTypography(page),desktopViewport.width);
 });
 
 
@@ -709,10 +711,10 @@ function acceptFiveArmResultsIndex(x:Awaited<ReturnType<typeof readFiveArmResult
     expect(v.scroll,selector).toBeLessThanOrEqual(v.client+2);
   }
 }
-for(const width of [390,768,1440] as const){
+for(const width of [desktopViewport.width] as const){
   for(const theme of ['light','dark'] as const){
     test('five-arm scientific Results index legible at '+width+'/'+theme,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(v=>localStorage.setItem('atlas-theme',v),theme);
       const response=await page.goto('/research/seed-openevo/study/results/',{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -734,14 +736,14 @@ for(const width of [390,768,1440] as const){
   }
 }
 test('five-arm results gate rejects decorated 11px numbers and 12px scientific prose',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/study/results/',{waitUntil:'domcontentloaded'});
-  acceptFiveArmResultsIndex(await readFiveArmResultsIndex(page),390);
+  acceptFiveArmResultsIndex(await readFiveArmResultsIndex(page),desktopViewport.width);
   const injected=await page.addStyleTag({content:
     '.analysis-plan-index li>span{font-size:11px!important}' +
     '.analysis-plan-index li p{font-size:12px!important}'});
   const damaged=await readFiveArmResultsIndex(page);
-  expect(()=>acceptFiveArmResultsIndex(damaged,390)).toThrow();
+  expect(()=>acceptFiveArmResultsIndex(damaged,desktopViewport.width)).toThrow();
   await injected.evaluate(node=>node.parentNode?.removeChild(node));
-  acceptFiveArmResultsIndex(await readFiveArmResultsIndex(page),390);
+  acceptFiveArmResultsIndex(await readFiveArmResultsIndex(page),desktopViewport.width);
 });

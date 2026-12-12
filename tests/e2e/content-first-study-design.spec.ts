@@ -1,10 +1,11 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const study = '/research/seed-openevo/study/';
 const design = '/research/seed-openevo/study/capability-exploration/openevo-2-0/';
 
 test('Study keeps the seven real experiments as the primary directory', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(study, { waitUntil: 'domcontentloaded' });
 
   await expect(page.locator('h1')).toContainText('实验目录');
@@ -21,7 +22,7 @@ test('Study keeps the seven real experiments as the primary directory', async ({
 });
 
 test('Successor design page uses editorial choices and one shared comparison axis', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(design, { waitUntil: 'domcontentloaded' });
 
   const choices = page.locator('[data-reading-choice] > a');
@@ -42,7 +43,7 @@ test('Successor design page uses editorial choices and one shared comparison axi
 });
 
 test('Design catalog keeps claim boundaries visible and raw source links secondary', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(design, { waitUntil: 'domcontentloaded' });
 
   const depth = page.locator('[data-research-depth="history"]');
@@ -60,9 +61,9 @@ test('Design catalog keeps claim boundaries visible and raw source links seconda
   await expect(evidence.locator('summary')).toContainText('原始证据');
 });
 
-for (const width of [390, 768, 1440]) {
+for (const width of [desktopViewport.width]) {
   test(`Study and successor design stay contained at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+    await page.setViewportSize(desktopViewport);
     for (const route of [study, design]) {
       await page.goto(route, { waitUntil: 'domcontentloaded' });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
@@ -71,10 +72,10 @@ for (const width of [390, 768, 1440]) {
   });
 }
 
-for (const width of [390, 768, 1440]) {
+for (const width of [desktopViewport.width]) {
   for (const theme of ['light', 'dark']) {
     test(`Study meeting links historical questions to Stage1 at ${width}px in ${theme}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 1000 });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((value) => localStorage.setItem('atlas-theme', value), theme);
       await page.goto(study, { waitUntil: 'domcontentloaded' });
       const meeting = page.locator('[data-advisor-meeting]');

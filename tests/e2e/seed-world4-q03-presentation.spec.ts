@@ -1,10 +1,11 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const report = '/research/seed-openevo/study/parameter-memory-results/';
 
-for (const width of [390, 768, 1440]) {
+for (const width of [desktopViewport.width]) {
   test('Q03 public SEED four-card incident at ' + width + 'px', async ({ page }, testInfo) => {
-    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.setViewportSize(desktopViewport);
     await page.goto(report, { waitUntil: 'domcontentloaded' });
 
     const q03 = page.locator('#response-q03');
@@ -57,11 +58,11 @@ for (const width of [390, 768, 1440]) {
       document.documentElement.scrollWidth - document.documentElement.clientWidth
     );
     expect(overflow, 'page-level overflow at ' + width + 'px').toBeLessThanOrEqual(2);
-    if (width === 390) {
+    {
       const measuredOverflow = await measured.locator('.q03-world4__tablewrap').evaluate((el) =>
         el.scrollWidth - el.clientWidth
       );
-      expect(measuredOverflow, 'complete scientific records fit the phone reading column').toBeLessThanOrEqual(1);
+      expect(measuredOverflow, 'complete scientific records fit the reading column').toBeLessThanOrEqual(1);
       await expect(measured.locator('td[data-label="待分配显存"]')).toHaveCount(2);
     }
 
@@ -70,7 +71,7 @@ for (const width of [390, 768, 1440]) {
     );
     expect(flowColumns).toBe(width <= 770 ? 1 : 4);
 
-    if (width === 390 || width === 1440) {
+    if (width === desktopViewport.width) {
       await graph.screenshot({
         path: testInfo.outputPath('q03-native-flow-' + width + '.png'),
         animations: 'disabled',
@@ -84,7 +85,7 @@ for (const width of [390, 768, 1440]) {
 }
 
 test('Q03 incident details accessible and the second article stays questions-only', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(report, { waitUntil: 'domcontentloaded' });
   const section = page.locator('#response-q03 [data-seed-world4-case]');
   const details = section.locator('[data-seed-world4-detail]');
@@ -105,10 +106,10 @@ test('Q03 incident details accessible and the second article stays questions-onl
 
 
 // Guard the real Q03 scientific table, its explanatory figure, and phone geometry.
-for (const width of [390, 768, 1440] as const) {
+for (const width of [desktopViewport.width] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test('Q03 typography roles at ' + width + 'px / ' + theme, async ({page}) => {
-      await page.setViewportSize({width, height: width === 390 ? 844 : 900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(mode => localStorage.setItem('atlas-theme', mode), theme);
       await page.goto(report, {waitUntil: 'domcontentloaded'});
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -145,7 +146,7 @@ for (const width of [390, 768, 1440] as const) {
 }
 
 test('restored Georgia or 10px table fails the real typography predicate',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(report);
   const table=page.locator('#response-q03 [data-seed-world4-case] .q03-world4__tablewrap table').first();
   const accepted=async()=>table.evaluate(el=>{

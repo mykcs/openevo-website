@@ -141,7 +141,7 @@ const compareTrayLabels = {
         <SeedOpenEvoResearchNav locale={locale} page={researchBridgePage} />
       </div>
     )}
-    <main id="main-content" class="site-main">
+    <main id="main-content" class="site-main" tabindex="-1">
       {isTodayRunbook && <LegacyTodayRunbookNotice locale={locale} />}
       <slot />
     </main>
@@ -154,6 +154,13 @@ const compareTrayLabels = {
 
 <style>
   body[data-research-nav='persistent']{--research-nav-offset:5.0625rem}
+  .site-main {
+    scroll-margin-block-start: calc(var(--site-header-height) + var(--research-nav-offset, 0px) + var(--space-2));
+  }
+  .site-main:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: -3px;
+  }
   .research-module-nav-shell{
     position:sticky;
     z-index:12;

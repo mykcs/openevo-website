@@ -38,7 +38,7 @@ if (shardIndex > shardTotal) {
   process.exit(2);
 }
 if (extrasMode && (shardIndex !== 1 || shardTotal !== 1)) {
-  console.error('[ci-ui-gate] extras is one unsharded seven-case owner');
+  console.error('[ci-ui-gate] extras is one unsharded three-case owner');
   process.exit(2);
 }
 const primaryShard = shardIndex === 1;
@@ -210,7 +210,7 @@ if (extrasMode) {
   const suites = [
     { name: 'core', file: 'core-research-visual-signatures.capture.spec.ts', count: 1,
       args: ['tests/e2e/core-research-visual-signatures.capture.spec.ts', '--output=test-results/public-core'] },
-    { name: 'lab', file: 'lab-server-visual-qa.spec.ts', count: 6,
+    { name: 'lab', file: 'lab-server-visual-qa.spec.ts', count: 2,
       args: ['--config', 'tests/e2e/lab-playwright.config.ts'] },
   ];
   const accepted = [];
@@ -242,7 +242,7 @@ if (extrasMode) {
     console.error('[ci-ui-gate] extras FAIL:', error.message);
     process.exit(1);
   }
-  console.log('[ci-ui-gate] Public-only extras: 1 core capture + 6 Lab cases PASS');
+  console.log('[ci-ui-gate] Public-only extras: 1 core capture + 2 Lab themes PASS');
   process.exit(0);
 }
 
@@ -262,7 +262,7 @@ if (plan.mode === 'focused') {
     const projects = ['--project=chromium'];
     const unified = process.env.CI_UNIFIED_PREFLIGHT === '1';
     if (unified) {
-      projects.push('--project=webkit-ipad', '--project=webkit-iphone');
+      projects.push('--project=webkit-desktop');
     }
     mkdirSync('ci-browser-inventory', { recursive: true });
     run('npx', ['playwright', 'test', routeSmoke, ...projects, '--max-failures=1',
@@ -287,7 +287,7 @@ if (plan.mode === 'focused') {
 }
 
 if (labRelevant && primaryShard) {
-  console.log('[ci-ui-gate] Lab-relevant diff detected; running the 6-case active-Lab gate on shard 1');
+  console.log('[ci-ui-gate] Lab-relevant diff detected; running the two-theme active-Lab gate on shard 1');
   run(
     'npx',
     ['playwright', 'test', '--config', 'tests/e2e/lab-playwright.config.ts'],

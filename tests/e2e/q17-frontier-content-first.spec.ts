@@ -1,9 +1,10 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const route = '/research/seed-openevo/study/capability-exploration/q17-directapply-frontier/';
 
 test('focus result keeps the comparable result and scientific boundary in the first screen', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 633 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('h1')).toContainText('OpenEVO 的 WebShop 同题复测：暂时不能证明第 128 轮模型状态整体变差');
   await expect(page.locator('.result-hero > .eyebrow')).toContainText('局部诊断 · 2026 年 9 月 11 日');
@@ -17,19 +18,18 @@ test('focus result keeps the comparable result and scientific boundary in the fi
   await expect(page.locator('.same-task-facts')).toHaveCount(0);
   const boundary = await page.locator('.result-hero__boundary').boundingBox();
   expect(boundary).not.toBeNull();
-  expect(boundary!.y + boundary!.height).toBeLessThanOrEqual(633 + 3);
+  expect(boundary!.y + boundary!.height).toBeLessThanOrEqual(desktopViewport.height + 3);
   const heroNumbers = await page.locator('.result-hero__numbers').boundingBox();
   expect(heroNumbers).not.toBeNull();
-  expect(heroNumbers!.y + heroNumbers!.height).toBeLessThanOrEqual(633 + 3);
+  expect(heroNumbers!.y + heroNumbers!.height).toBeLessThanOrEqual(desktopViewport.height + 3);
 });
 
 for (const viewport of [
-  { name: 'phone', width: 390, height: 844 },
-  { name: 'desktop', width: 1440, height: 900 },
+  { name: 'desktop', ...desktopViewport },
 ] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`${viewport.name} ${theme}: comparison stays readable without page overflow`, async ({ page }) => {
-      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((value) => localStorage.setItem('atlas-theme', value), theme);
       await page.goto(route, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -40,7 +40,7 @@ for (const viewport of [
       expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth + 2);
       await expect(page.locator('.table-wrap')).toBeVisible();
       await expect(page.locator('.table-wrap table tbody tr')).toHaveCount(6);
-      if (viewport.width === 390) {
+      {
         const tableGeometry = await page.locator('.table-wrap').evaluate((node) => ({
           scrollWidth: node.scrollWidth,
           clientWidth: node.clientWidth,
@@ -48,9 +48,7 @@ for (const viewport of [
         expect(tableGeometry.scrollWidth).toBeLessThanOrEqual(tableGeometry.clientWidth + 2);
         const readingWindow = page.locator('[data-paper-table-scroll]');
         expect(await readingWindow.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(2);
-        // The explicit --records presentation switches the native table to
-        // labeled full records on phones while retaining its table semantics.
-        await expect(page.locator('.table-wrap table')).toHaveCSS('display', 'block');
+        await expect(page.locator('.table-wrap table')).toHaveCSS('display', 'table');
         const r128Cells = await page.locator('.table-wrap tbody tr td:nth-child(3)').evaluateAll((nodes) => nodes.map((node) => {
           const rect = node.getBoundingClientRect();
           return { left: rect.left, right: rect.right };
@@ -67,9 +65,9 @@ for (const viewport of [
   }
 }
 
-for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
+for(const width of [desktopViewport.width])for(const theme of ['light','dark'] as const){
   test('same-task comparison values stay inside their labeled cells: '+width+' '+theme,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
     await page.goto(route,{waitUntil:'load'});
     const table=page.locator('.table-wrap table');

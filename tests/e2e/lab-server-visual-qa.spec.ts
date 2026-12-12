@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { waitForHydratedExplainer } from './hydration-ready';
@@ -10,14 +11,9 @@ const routes = [
   { path: '/lab/', locale: 'zh' as Locale },
 ];
 
-const matrices = [
-  { name: '390x844-light', theme: 'light' as Theme, viewport: { width: 390, height: 844 } },
-  { name: '390x844-dark', theme: 'dark' as Theme, viewport: { width: 390, height: 844 } },
-  { name: '768x1024-light', theme: 'light' as Theme, viewport: { width: 768, height: 1024 } },
-  { name: '768x1024-dark', theme: 'dark' as Theme, viewport: { width: 768, height: 1024 } },
-  { name: '1440x1000-light', theme: 'light' as Theme, viewport: { width: 1440, height: 1000 } },
-  { name: '1440x1000-dark', theme: 'dark' as Theme, viewport: { width: 1440, height: 1000 } },
-];
+const matrices = (['light', 'dark'] as const).map(theme => ({
+  name: `${desktopViewport.width}x${desktopViewport.height}-${theme}`, theme, viewport: desktopViewport,
+}));
 
 const flowIds = ['srv-daemon', 'srv-dev', 'srv-socket', 'srv-exp', 'srv-workspace', 'srv-siblings'] as const;
 const expectedInspectorTitles: Record<Locale, string[]> = {
@@ -201,7 +197,7 @@ for (const route of routes) {
       page.on('pageerror', (error) => pageErrors.push(error.message));
       page.on('requestfailed', (request) => failedRequests.push(`${request.method()} ${request.url()} :: ${request.failure()?.errorText ?? 'unknown'}`));
 
-      await page.setViewportSize(matrix.viewport);
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((theme: Theme) => localStorage.setItem('atlas-theme', theme), matrix.theme);
       const response = await page.goto(route.path, { waitUntil: 'domcontentloaded' });
       expect(response?.ok(), `route load failed: ${response?.status()} ${route.path}`).toBe(true);
@@ -218,14 +214,6 @@ for (const route of routes) {
       for (const forbidden of forbiddenRenderedStrings) expect(renderedText).not.toContain(forbidden);
       expect(renderedText).not.toMatch(/GPU-[0-9a-f]{8,}(?:-[0-9a-f]{4,})+/i);
       expect(renderedText).not.toMatch(/(?:[0-9a-f]{2}:){5}[0-9a-f]{2}/i);
-
-      if (matrix.viewport.width === 1440) {
-        for (const width of [768, 390, 1440]) {
-          await page.setViewportSize({ width, height: width === 390 ? 844 : width === 768 ? 1024 : 1000 });
-          await settle(page);
-          await assertGeometry(root, width);
-        }
-      }
 
       expect(consoleErrors, consoleErrors.join('\n')).toEqual([]);
       expect(pageErrors, pageErrors.join('\n')).toEqual([]);

@@ -1,4 +1,5 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig } from '@playwright/test';
+import { primaryDeviceProfiles } from './device-profiles';
 
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 4327);
 const baseURL = `http://127.0.0.1:${port}/`;
@@ -28,11 +29,12 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: primaryDeviceProfiles.chromium,
     },
   ],
   webServer: {
-    command: `npm run preview -- --host 127.0.0.1 --port ${port}`,
+    cwd: process.cwd(),
+    command: 'node scripts/playwright-static-server.mjs',
     url: baseURL,
     reuseExistingServer: false,
     timeout: 120_000,

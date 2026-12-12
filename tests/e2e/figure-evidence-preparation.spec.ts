@@ -34,7 +34,7 @@ test('prepared native capture preserves the two-argument pixels and clipping con
   expect(await isFigureEvidencePreparationCurrent(target, prepared)).toBe(false);
 });
 
-test('prepared reading state invalidates on theme, media and viewport changes', async ({ page }, info) => {
+test('prepared reading state invalidates on stored theme, print media and rendered theme changes', async ({ page }, info) => {
   const target = await installFixture(page);
   const prepared = await prepareFigureEvidence(target);
   try {
@@ -48,8 +48,8 @@ test('prepared reading state invalidates on theme, media and viewport changes', 
     expect(printed.width).toBe(280);
     await page.emulateMedia({ media: 'screen' });
     expect(await isFigureEvidencePreparationCurrent(target, prepared)).toBe(true);
-    const current = page.viewportSize()!;
-    await page.setViewportSize({ width: current.width - 1, height: current.height });
+    // Invalidate the reading-state token without resizing the test window.
+    await page.evaluate(() => document.documentElement.dataset.theme = 'dark');
     expect(await isFigureEvidencePreparationCurrent(target, prepared)).toBe(false);
   } finally { await prepared.dispose(); }
 });

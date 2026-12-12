@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 
 const route = '/research/seed-openevo/flow/server/';
@@ -29,10 +30,10 @@ async function measure(page:Page, selector:string) {
   });
 }
 
-for (const width of [390,768,1440] as const) {
+for (const width of [desktopViewport.width] as const) {
   for (const theme of ['light','dark'] as const) {
     test('public server governance prose is readable at '+width+'px/'+theme,async({page},info)=>{
-      await page.setViewportSize({width,height:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(t=>localStorage.setItem('atlas-theme',t),theme);
       const response=await page.goto(route,{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -73,8 +74,8 @@ for (const width of [390,768,1440] as const) {
         }
       }
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
-      if(width===390||width===1440){
-        const frame=owner.locator(width===390?'.server-hero':'.lifecycle-flow').first();
+      if(width === desktopViewport.width){
+        const frame=owner.locator('.lifecycle-flow').first();
         await frame.screenshot({
           path:info.outputPath('server-governance-'+width+'-'+theme+'.png'),
           animations:'disabled',
@@ -86,7 +87,7 @@ for (const width of [390,768,1440] as const) {
 }
 
 test('restoring an 11px server safety warning is rejected by the same computed-size gate',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(route,{waitUntil:'domcontentloaded'});
   const node=page.locator(root+' .server-hero__safety');
   const size=async()=>node.evaluate(el=>parseFloat(getComputedStyle(el).fontSize));

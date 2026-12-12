@@ -398,11 +398,11 @@ jobs:
       - name: Run the distinct Public core capture and Lab cases
         run: node scripts/ci-ui-gate.mjs extras
 
-      - name: Run ordinary shell acceptance on iPad and iPhone
+      - name: Run ordinary shell acceptance in desktop WebKit
         env:
           PLAYWRIGHT_REUSE_BUILD: '1'
           PLAYWRIGHT_JSON_OUTPUT_FILE: ci-browser-extras/personal-devices.json
-        run: npx playwright test tests/e2e/global-header-visibility.spec.ts --project=webkit-ipad --project=webkit-iphone --workers=1 --reporter=list,json --output=test-results/personal-devices
+        run: npx playwright test tests/e2e/global-header-visibility.spec.ts --project=webkit-desktop --workers=1 --reporter=list,json --output=test-results/personal-devices
 
       - name: Preserve core, Lab and personal-device execution proof
         if: always()

@@ -1,11 +1,12 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import { expect, test } from '@playwright/test';
 import { RETROSPECTIVE_NUMERIC_CELLS, RETROSPECTIVE_QUESTION_LABELS } from '../fixtures/open-evo-research-retrospective-tables';
 
 const route = '/research/seed-openevo/recent-challenges/';
 for (const colorScheme of ['light', 'dark'] as const) {
-  for (const viewport of [{ width: 440, height: 956 }, { width: 1440, height: 1000 }]) {
+  for (const viewport of [desktopViewport]) {
     test(`research retrospective remains readable without scripts ${colorScheme} ${viewport.width}`, async ({ browser }) => {
-      const context = await browser.newContext({ javaScriptEnabled: false, viewport, colorScheme });
+      const context = await browser.newContext({ javaScriptEnabled: false, ...desktopDisplay, colorScheme });
       const page = await context.newPage();
       expect((await page.goto(route))?.status()).toBe(200);
       const report = page.locator('[data-research-retrospective]');

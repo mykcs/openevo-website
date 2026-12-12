@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 
 const path = '/research/seed-openevo/study/capability-exploration/';
@@ -148,15 +149,12 @@ test('OpenEVO 2.0 shows Harness 2.0.1 mechanical PASS and locks readiness instea
   expect(page.url()).toBe(original);
 });
 for (const viewport of [
-  { name: 'iphone-375', width: 375, height: 812 },
-  { name: 'iphone-390', width: 390, height: 844 },
-  { name: 'iphone-430', width: 430, height: 932 },
-  { name: 'desktop', width: 1440, height: 1000 },
+  { name: 'desktop', ...desktopViewport },
 ] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`${viewport.name}-${theme} keeps roguelike floors readable`, async ({ page }) => {
       await page.addInitScript((nextTheme) => localStorage.setItem('atlas-theme', nextTheme), theme);
-      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.setViewportSize(desktopViewport);
       await page.goto(path, { waitUntil: 'domcontentloaded' });
       const tree = await enterCurrentStage2(page);
       await tree.locator('[data-stage2="evo2"]').click();

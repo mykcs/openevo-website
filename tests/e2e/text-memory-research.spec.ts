@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const entries = [
@@ -11,8 +12,8 @@ for (const entry of entries) {
       await page.addInitScript((value) => localStorage.setItem('atlas-theme', value), theme);
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
-      for (const viewport of [{width:1440,height:1000}, {width:768,height:1024}, {width:390,height:844}]) {
-        await page.setViewportSize(viewport);
+      for (const viewport of [desktopViewport]) {
+        await page.setViewportSize(desktopViewport);
         await page.emulateMedia({ colorScheme: theme });
         const path = `${entry.prefix}/research/seed-openevo/study/capability-exploration/text-memory/`;
         const response = await page.goto(path, { waitUntil: 'networkidle' });

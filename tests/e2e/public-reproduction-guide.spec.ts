@@ -1,9 +1,9 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 
 const routes = ['/research/seed-openevo/study/run/'] as const;
 const viewports = [
-  { name: 'desktop', width: 1280, height: 900 },
-  { name: 'mobile', width: 390, height: 844 },
+  { name: 'desktop', ...desktopViewport },
 ] as const;
 const forbidden = [
   'dev-wangr',
@@ -22,7 +22,7 @@ async function settle(page: Page) {
 
 test('public reproduction guide stays public-safe and content-height-driven', async ({ page }) => {
   for (const viewport of viewports) {
-    await page.setViewportSize(viewport);
+    await page.setViewportSize(desktopViewport);
     for (const path of routes) {
       await test.step(`${viewport.name} ${path}`, async () => {
         const response = await page.goto(path, { waitUntil: 'domcontentloaded' });

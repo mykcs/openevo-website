@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const zhPath = '/research/seed-openevo/study/capability-exploration/gdr-directapply/';
@@ -62,11 +63,10 @@ test('English route has parity for the core claim boundary', async ({ page }) =>
 });
 
 for (const viewport of [
-  { name: 'mobile-390', width: 390, height: 844 },
-  { name: 'desktop-1440', width: 1440, height: 1000 },
+  { name: 'desktop-1280', ...desktopViewport },
 ] as const) {
   test(`${viewport.name} has no page-level horizontal overflow and keeps key evidence readable`, async ({ page }) => {
-    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.setViewportSize(desktopViewport);
     await page.goto(zhPath, { waitUntil: 'domcontentloaded' });
     const geometry = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,

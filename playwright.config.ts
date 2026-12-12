@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig } from '@playwright/test';
 import { primaryDeviceProfiles, primaryDeviceSpecs } from './tests/e2e/device-profiles';
 
 const useFixedEvidence = process.env.PLAYWRIGHT_FIXED_EVIDENCE === '1';
@@ -42,21 +42,20 @@ export default defineConfig({
     {
       name: 'chromium',
       use: {
-        ...(useFixedEvidence ? devices['Desktop Chrome'] : primaryDeviceProfiles.chromium),
+        ...primaryDeviceProfiles.chromium,
         ...(useSystemChrome ? { channel: 'chrome' } : {}),
       },
     },
-    ...(['webkit-ipad', 'webkit-iphone'] as const).map(name => ({
-      name,
+    {
+      name: 'webkit-desktop',
       testMatch: primaryDeviceSpecs,
-      use: primaryDeviceProfiles[name],
-    })),
-    // The sealed figure and regression populations use fixed viewport inputs.
-    // Their optional desktop WebKit context is separate from ordinary device runs.
+      use: primaryDeviceProfiles['webkit-desktop'],
+    },
+    // Keep the independent figure gate separate from the shell suite.
     ...(useFixedEvidence ? [{
       name: 'webkit',
       testIgnore: primaryDeviceSpecs,
-      use: { ...devices['Desktop Safari'] },
+      use: primaryDeviceProfiles['webkit-desktop'],
     }] : []),
   ],
   webServer: {

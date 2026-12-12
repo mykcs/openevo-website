@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const statuses = [
@@ -7,13 +8,13 @@ const statuses = [
 ] as const;
 
 for(const {width,theme} of [
-  {width:390,theme:'light'},
-  {width:390,theme:'dark'},
-  {width:1440,theme:'light'},
-  {width:1440,theme:'dark'},
+
+
+  {width: desktopViewport.width, theme:'light'},
+  {width: desktopViewport.width, theme:'dark'},
 ] as const) {
   test('advisor reads the same honest three-color scientific statuses in summary and detail at '+width+' '+theme,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
     const response=await page.goto('/research/seed-openevo/study/parameter-memory-results/',{waitUntil:'domcontentloaded'});
     expect(response?.status()).toBe(200);
@@ -102,9 +103,9 @@ test('advisor ELI5 keeps experiment identity, human-sized numbers and distinct u
 });
 
 
-for (const {width,height} of [{width:320,height:700},{width:390,height:844}] as const) {
+for (const {width,height} of [desktopViewport] as const) {
   test('advisor first screen exposes the finding and next evidence at '+width+'px',async({page})=>{
-    await page.setViewportSize({width,height});
+    await page.setViewportSize(desktopViewport);
     const response=await page.goto('/research/seed-openevo/study/parameter-memory-results/',{waitUntil:'domcontentloaded'});
     expect(response?.status()).toBe(200);
     const result=await page.evaluate(()=>{

@@ -164,7 +164,7 @@ test('docs skip unused artifacts while full capture retains original baseline, e
     assert.equal(evaluate(max, context), maxFailures); assert.equal(evaluate(days, context), retention);
   }
   assert.match(job(workflow, 'extras'), /ci-ui-gate\.mjs extras/);
-  assert.match(job(workflow, 'extras'), /global-header-visibility\.spec\.ts --project=webkit-ipad --project=webkit-iphone/);
+  assert.match(job(workflow, 'extras'), /global-header-visibility\.spec\.ts --project=webkit-desktop/);
   assert.match(job(workflow, 'extras'), /dist\/__qa__\/core-research-visual-signatures\.json/);
   const aggregate = job(workflow, 'cloud-figure-evidence');
   assert.match(aggregate, /needs: \[plan, deterministic, full_browser\]/);

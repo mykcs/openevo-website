@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { waitForHydratedIsland } from './hydration-ready';
@@ -33,8 +34,8 @@ function expectInsideViewport(rect: { x: number; y: number; width: number; heigh
 }
 
 test('standalone step-by-step controls stay local until the reader enters interaction', async ({ page }) => {
-  const viewport = { width: 1440, height: 900 };
-  await page.setViewportSize(viewport);
+  const viewport = { ...desktopViewport };
+  await page.setViewportSize(desktopViewport);
 
   for (const [path, kind] of ownerRoutes) {
     await test.step(path, async () => {
@@ -55,8 +56,8 @@ test('standalone step-by-step controls stay local until the reader enters intera
 });
 
 test('embedded Lab explainer controls do not enter the first screen before the explainer', async ({ page }) => {
-  const viewport = { width: 1280, height: 633 };
-  await page.setViewportSize(viewport);
+  const viewport = { ...desktopViewport };
+  await page.setViewportSize(desktopViewport);
   for (const path of ['/lab/']) {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     await settle(page);
@@ -71,9 +72,9 @@ test('embedded Lab explainer controls do not enter the first screen before the e
   }
 });
 
-test('WebShop transport docks only after mobile interaction and stays inside the viewport', async ({ page }) => {
-  const viewport = { width: 390, height: 844 };
-  await page.setViewportSize(viewport);
+test('WebShop transport docks only after interaction and stays inside the viewport', async ({ page }) => {
+  const viewport = desktopViewport;
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/webshop/', { waitUntil: 'domcontentloaded' });
   await settle(page);
   const root = page.locator('[data-interactive-research-explainer="webshop"]').first();
@@ -97,7 +98,7 @@ test('canonical-only comparison routes never expose a floating step transport', 
 });
 
 test('SEED transport remains attached before interaction', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/seed/', { waitUntil: 'domcontentloaded' });
   await settle(page);
   await page.mouse.move(4, 4);

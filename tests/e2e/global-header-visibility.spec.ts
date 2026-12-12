@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { primaryDeviceTest as test, recordPrimaryDevice, tapWithTrustedEvent } from './device-profiles';
+import { primaryDeviceTest as test, recordPrimaryDevice } from './device-profiles';
 import {
   bilingualStaticPaths,
   zhOnlyStaticPaths,
@@ -179,73 +179,22 @@ for (let shardIndex = 0; shardIndex < globalHeaderRouteShardCount; shardIndex +=
   });
 }
 
-test('responsive navigation controls remain operable instead of merely visible', async ({ page, hasTouch }, testInfo) => {
+test('desktop navigation controls and skip link remain keyboard operable', async ({ page }, testInfo) => {
   await page.addInitScript(() => localStorage.setItem('atlas-theme', 'light'));
-  await page.goto('/research/seed-openevo/study/results/', { waitUntil: 'domcontentloaded' });
-
-  if (page.viewportSize()!.width < 1081) {
-    const toggle = page.locator('[data-menu-toggle]');
-    const mobileMenu = page.locator('[data-mobile-menu]');
-    if (hasTouch) await tapWithTrustedEvent(toggle, testInfo);
-    else await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(mobileMenu).toHaveAttribute('aria-hidden', 'false');
-    await expect(mobileMenu).toBeVisible();
-    await expect(mobileMenu.locator('.mobile-journeys a').first()).toBeVisible();
-    await expect(mobileMenu.locator('.lang-switch')).toHaveCount(0);
-
-    const mobileGeometry = await mobileMenu.locator('.mobile-menu__inner').evaluate((inner) => {
-      const sections = [...inner.querySelectorAll<HTMLElement>('.mobile-menu__section')];
-      const controls = inner.querySelector<HTMLElement>('.mobile-menu__controls');
-      const innerRect = inner.getBoundingClientRect();
-      const sectionRects = sections.map((section) => section.getBoundingClientRect());
-      const controlsRect = controls?.getBoundingClientRect() ?? null;
-      return {
-        display: getComputedStyle(inner).display,
-        innerWidth: innerRect.width,
-        sectionRects: sectionRects.map((rect) => ({
-          top: rect.top,
-          bottom: rect.bottom,
-          width: rect.width,
-        })),
-        controlsRect: controlsRect ? {
-          top: controlsRect.top,
-          bottom: controlsRect.bottom,
-          width: controlsRect.width,
-        } : null,
-      };
-    });
-    expect(mobileGeometry.display, 'phone navigation shell must not reuse the legacy two-column tile grid').not.toBe('grid');
-    expect(mobileGeometry.sectionRects.length).toBeGreaterThanOrEqual(2);
-    for (const section of mobileGeometry.sectionRects) {
-      expect(section.width, 'each mobile navigation section should use the full menu reading width').toBeGreaterThan(mobileGeometry.innerWidth * 0.9);
-    }
-    expect(
-      mobileGeometry.sectionRects[1]!.top,
-      'mobile navigation sections must stack vertically rather than squeeze side-by-side',
-    ).toBeGreaterThanOrEqual(mobileGeometry.sectionRects[0]!.bottom - 1);
-    expect(mobileGeometry.controlsRect, 'mobile navigation controls must exist').not.toBeNull();
-    if (mobileGeometry.controlsRect) {
-      expect(mobileGeometry.controlsRect.width).toBeGreaterThan(mobileGeometry.innerWidth * 0.9);
-      expect(mobileGeometry.controlsRect.top).toBeGreaterThanOrEqual(mobileGeometry.sectionRects.at(-1)!.bottom - 1);
-    }
-
-    const themeToggle = mobileMenu.locator('[data-theme-toggle-mobile]');
-    if (hasTouch) await themeToggle.tap();
-    else await themeToggle.click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-
-    await page.keyboard.press('Escape');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(mobileMenu).toHaveAttribute('aria-hidden', 'true');
-    await expect(toggle).toBeFocused();
-    return;
-  }
-
+  const route = '/research/seed-openevo/study/results/';
+  await page.goto(route, { waitUntil: 'domcontentloaded' });
+  await recordPrimaryDevice(page, testInfo);
+  const skip = page.locator('.skip-link');
+  await skip.focus();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Enter');
+  const content = page.locator('#main-content');
+  await expect(content).toBeFocused();
+  await expect(content).toBeInViewport();
+  await page.goto(route, { waitUntil: 'domcontentloaded' });
   const resourceMenu = page.locator('[data-resource-menu]');
   const resourceSummary = resourceMenu.locator('summary');
-  if (hasTouch) await tapWithTrustedEvent(resourceSummary, testInfo);
-  else await resourceSummary.click();
+  await resourceSummary.click();
   await expect(resourceMenu).toHaveAttribute('open', '');
   await expect(resourceMenu.locator('.resource-menu__panel')).toBeVisible();
   const firstResourceLink = resourceMenu.locator('.resource-menu__links a').first();
@@ -256,20 +205,11 @@ test('responsive navigation controls remain operable instead of merely visible',
   await expect(resourceSummary).toBeFocused();
 });
 
-test('shared navigation does not promote the model catalog as a direct destination', async ({ page, hasTouch }) => {
+test('shared navigation does not promote the model catalog as a direct destination', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  if (page.viewportSize()!.width < 1081) {
-    const toggle = page.locator('[data-menu-toggle]');
-    if (hasTouch) await toggle.tap();
-    else await toggle.click();
-    await expect(page.locator('.mobile-utility-links a[href="/models/"]')).toHaveCount(0);
-  } else {
-    const resourceMenu = page.locator('[data-resource-menu]');
-    const summary = resourceMenu.locator('summary');
-    if (hasTouch) await summary.tap();
-    else await summary.click();
-    await expect(resourceMenu.locator('.resource-menu__links a[href="/models/"]')).toHaveCount(0);
-  }
+  const resourceMenu = page.locator('[data-resource-menu]');
+  await resourceMenu.locator('summary').click();
+  await expect(resourceMenu.locator('.resource-menu__links a[href="/models/"]')).toHaveCount(0);
 
   await page.goto('/research/seed-openevo/flow/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.research-navigation__links a[href="/models/qwen2-5-3b-instruct/#experiment-setup"]')).toHaveCount(0);

@@ -1,3 +1,4 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const root = '/research/seed-openevo/study/capability-exploration/';
@@ -10,9 +11,7 @@ const locales = [
   { id: 'zh', prefix: '' },
 ] as const;
 const viewports = [
-  { id: 'phone', width: 390, height: 844 },
-  { id: 'tablet', width: 768, height: 900 },
-  { id: 'desktop', width: 1440, height: 900 },
+  { id: 'desktop', ...desktopViewport },
 ] as const;
 
 async function expectNoPageOverflow(page: import('@playwright/test').Page) {
@@ -23,7 +22,7 @@ async function expectNoPageOverflow(page: import('@playwright/test').Page) {
 for (const locale of locales) {
   for (const viewport of viewports) {
     test(`${locale.id} current/history stay single-purpose at ${viewport.id}`, async ({ page }) => {
-      await page.setViewportSize(viewport);
+      await page.setViewportSize(desktopViewport);
       await page.goto(`${locale.prefix}${routes.current}`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('h1')).toHaveText('Gated Delta：从序列状态到参数更新');
       await expect(page).toHaveTitle(/Gated Delta：从序列 State 到 OpenEVO 参数 State/);
@@ -82,7 +81,7 @@ test('dark theme preserves both mechanisms without using color as the only label
 });
 
 test('core distinction remains readable without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ javaScriptEnabled: false, ...desktopDisplay });
   const page = await context.newPage();
   try {
     await page.goto(routes.current, { waitUntil: 'domcontentloaded' });

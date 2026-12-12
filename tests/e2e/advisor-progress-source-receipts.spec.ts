@@ -1,8 +1,9 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
-for(const width of [390,1440]) {
+for(const width of [desktopViewport.width]) {
  test('all ten scientific answer states link to their executable work estimates at '+width+'px',async({page})=>{
-   await page.setViewportSize({width,height:900});
+   await page.setViewportSize(desktopViewport);
    const response=await page.goto('/research/seed-openevo/study/parameter-memory-results/',{waitUntil:'domcontentloaded'});
    expect(response?.status()).toBe(200);
    const sections=page.locator('#responses [data-experiment-response]');

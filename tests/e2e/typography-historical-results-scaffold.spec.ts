@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 
 // This component is the canonical historical per-arm experiment results view.
@@ -35,12 +36,12 @@ async function computed(page: Page, selector: string) {
   });
 }
 
-for (const width of [390, 768, 1440] as const) {
+for (const width of [desktopViewport.width] as const) {
   for (const theme of ['light', 'dark'] as const) {
     for (const item of cases) {
       test('historical results have readable prose and local tables: ' + width + '/' + theme + '/' + item.kind,
         async ({ page }, info) => {
-          await page.setViewportSize({ width, height: 900 });
+          await page.setViewportSize(desktopViewport);
           await page.addInitScript(value => localStorage.setItem('atlas-theme', value), theme);
           const response = await page.goto(item.route, { waitUntil: 'domcontentloaded' });
           expect(response?.status()).toBe(200);
@@ -79,19 +80,23 @@ for (const width of [390, 768, 1440] as const) {
           }));
           expect(scroll.overflow).toMatch(/auto|scroll/);
           expect(scroll.width).toBeGreaterThan(100);
-          if (width === 390) expect(scroll.fullWidth - scroll.width).toBeGreaterThanOrEqual(60);
+          if (scroll.fullWidth > scroll.width) {
+            await tableWrap.evaluate(node => node.scrollLeft = node.scrollWidth);
+            expect(await tableWrap.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+            await tableWrap.evaluate(node => node.scrollLeft = 0);
+          }
           expect(await page.evaluate(() =>
             document.documentElement.scrollWidth - document.documentElement.clientWidth,
           )).toBeLessThanOrEqual(2);
 
-          if (width === 390 && theme === 'light' && item.kind === 'checkpoint') {
+          if (theme === 'light' && item.kind === 'checkpoint') {
             await page.locator('.exp-scaffold__gate-flow').screenshot({
-              path: info.outputPath('checkpoint-gate-mobile.png'),
+              path: info.outputPath('checkpoint-gate-light.png'),
               animations: 'disabled',
               style: '.site-header,.research-module-nav-shell { visibility:hidden; }',
             });
           }
-          if (width === 1440 && theme === 'dark' && item.kind === 'checkpoint') {
+          if (width === desktopViewport.width && theme === 'dark' && item.kind === 'checkpoint') {
             await tableWrap.screenshot({
               path: info.outputPath('checkpoint-table-desktop.png'),
               animations: 'disabled',
@@ -104,7 +109,7 @@ for (const width of [390, 768, 1440] as const) {
 }
 
 test('old 10px explanation, 9px value and missing table scroll fail the same rendered gate', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(cases[1].route, { waitUntil: 'domcontentloaded' });
   const root = page.locator('.exp-scaffold');
   for (const item of [

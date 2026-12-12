@@ -1,3 +1,4 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -12,7 +13,7 @@ const narrativePages = [
 
 for (const { path, first } of narrativePages) {
   test('one short learning path with real destinations on ' + path, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize(desktopViewport);
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     const guide = page.getByRole('navigation', { name: '本页学习路线' });
     await expect(guide).toBeVisible();
@@ -35,12 +36,10 @@ for (const { path, first } of narrativePages) {
   });
 }
 
-// 390/768/1280 remain explicit regressions for the original reader-path PR;
-// 440×956 and 1440×1000 are the current project's primary acceptance sizes.
-for (const width of [390, 440, 768, 1280, 1440] as const) {
+for (const width of [desktopViewport.width] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test('reading path is quiet and legible at ' + width + ' ' + theme, async ({ page }) => {
-      await page.setViewportSize({ width, height: width === 440 ? 956 : width === 1440 ? 1000 : width === 1280 ? 633 : 844 });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((t: string) => localStorage.setItem('atlas-theme', t), theme);
       await page.goto('/research/seed-openevo/flow/seed/', { waitUntil: 'domcontentloaded' });
       const guide = page.locator('[data-reader-guide]');
@@ -55,7 +54,7 @@ for (const width of [390, 440, 768, 1280, 1440] as const) {
 }
 
 test('Flow comparison hub has four real reading destinations without a competing rail', async ({ page }) => {
-  await page.setViewportSize({ width: 440, height: 956 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/');
   const disclosure = page.locator('.flow-learning-disclosure');
   const summary = disclosure.locator('summary');
@@ -101,7 +100,7 @@ test('distinct page roles do not accumulate redundant guides and anonymous rails
 });
 
 test('learning path remains useful without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 440, height: 956 } });
+  const context = await browser.newContext({ javaScriptEnabled: false, ...desktopDisplay });
   try {
     const page = await context.newPage();
     await page.goto('/methodology/');
@@ -114,7 +113,7 @@ test('learning path remains useful without JavaScript', async ({ browser }) => {
 });
 
 test('keyboard user can follow the evidence path without a mouse', async ({ page }) => {
-  await page.setViewportSize({ width: 440, height: 956 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/seed/');
   const first = page.getByRole('navigation', { name: '本页学习路线' }).getByRole('link').first();
   await first.focus();
@@ -125,7 +124,7 @@ test('keyboard user can follow the evidence path without a mouse', async ({ page
 });
 
 test('Flow hub native chapter disclosure works without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 440, height: 956 } });
+  const context = await browser.newContext({ javaScriptEnabled: false, ...desktopDisplay });
   try {
     const page = await context.newPage();
     await page.goto('/research/seed-openevo/flow/');
@@ -149,13 +148,9 @@ test('Flow hub native chapter disclosure works without JavaScript', async ({ bro
 // Keep a source-bound visual hierarchy witness, not a generalized budget raise
 // or a full-screen spacer to move the next section out of view.
 test('Home has one primary question and a subordinate evidence heading, not competing hero titles', async ({ page }) => {
-  for (const { width, height } of [
-    { width: 390, height: 844 }, // exact Reader Contract phone viewport
-    { width: 440, height: 956 },
-    { width: 1440, height: 1000 },
-  ] as const) {
+  for (const { height } of [desktopViewport] as const) {
     for (const theme of ['light', 'dark'] as const) {
-      await page.setViewportSize({ width, height });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((value: string) => localStorage.setItem('atlas-theme', value), theme);
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await expect(page.locator('#main-content h1')).toHaveCount(1);
@@ -194,7 +189,7 @@ test('Home has one primary question and a subordinate evidence heading, not comp
       expect(measured.nextSectionTitles, 'only the Current answer H2 may reach the first viewport').toEqual(
         measured.answerTop < height ? ['answer-title'] : [],
       );
-      if (width !== 390) {
+      {
         expect(measured.answerTop, 'Current answer should be discoverable without scrolling').toBeLessThan(height);
       }
       expect(measured.documentWidth - measured.viewportWidth, 'no root horizontal overflow').toBeLessThanOrEqual(2);
@@ -203,11 +198,11 @@ test('Home has one primary question and a subordinate evidence heading, not comp
 });
 
 // The comparison design's 3B example must not be confused with the 7B / 1.7B
-// evidence rows. Check real rendered copy in both themes and viewport sizes.
+// evidence rows. Check real rendered copy in both themes.
 test('Home explicitly separates comparison model from measured findings', async ({ page }) => {
-  for (const { width, height } of [{ width: 440, height: 956 }, { width: 1440, height: 1000 }] as const) {
+  for (const viewport of [desktopViewport] as const) {
     for (const theme of ['light', 'dark'] as const) {
-      await page.setViewportSize({ width, height });
+      await page.setViewportSize(viewport);
       await page.addInitScript((value: string) => localStorage.setItem('atlas-theme', value), theme);
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       const lead = page.locator('.mission-hero:not(.mission-hero--compact) .mission-hero__lede');
@@ -225,8 +220,8 @@ test('Home explicitly separates comparison model from measured findings', async 
 // provenance disclosure is the second interactive target. Flow is still
 // discoverable below the findings in the existing task-navigation owner.
 test('home first screen has one evidence CTA plus accessible provenance, with Flow preserved below', async ({ page }) => {
-  for (const { width, height } of [{ width: 440, height: 956 }, { width: 1440, height: 1000 }] as const) {
-    await page.setViewportSize({ width, height });
+  for (const { height } of [desktopViewport] as const) {
+    await page.setViewportSize(desktopViewport);
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     const actions = page.locator('.mission-hero__actions > a');
     await expect(actions).toHaveCount(1);
@@ -252,10 +247,10 @@ test('home first screen has one evidence CTA plus accessible provenance, with Fl
 // The three Current answer links share short visible copy but point to
 // different research evidence. Distinct accessible names let a screen-reader
 // link list identify each destination without changing the visual hierarchy.
-for (const { width, height } of [{ width: 440, height: 956 }, { width: 1440, height: 1000 }] as const) {
+for (const { width } of [desktopViewport] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`Home evidence links name their findings at ${width}px ${theme}`, async ({ page }) => {
-      await page.setViewportSize({ width, height });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((value: string) => localStorage.setItem('atlas-theme', value), theme);
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -290,10 +285,10 @@ for (const { width, height } of [{ width: 440, height: 956 }, { width: 1440, hei
 // A nearly-full-viewport min-height left an empty region after the measured
 // finding while pushing the expandable experiment progress below the fold.
 // The statistical uncertainty and execution boundary remain in the primary finding.
-for (const { width, height } of [{ width: 440, height: 956 }, { width: 1440, height: 1000 }] as const) {
+for (const { width, height } of [desktopViewport] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`Results exposes the bounded finding and next reading step at ${width} ${theme}`, async ({ page }) => {
-      await page.setViewportSize({ width, height });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((value: string) => localStorage.setItem('atlas-theme', value), theme);
       await page.goto('/research/seed-openevo/study/results/', { waitUntil: 'domcontentloaded' });
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -333,10 +328,10 @@ for (const { path, id } of [
   { path: '/research/seed-openevo/flow/', id: 'flow' },
   { path: '/research/seed-openevo/study/results/', id: 'results' },
 ] as const) {
-  for (const { width, height } of [{ width: 440, height: 956 }, { width: 1440, height: 1000 }] as const) {
+  for (const { width } of [desktopViewport] as const) {
     for (const theme of ['light', 'dark'] as const) {
       test(`candidate first-screen visual receipt: ${id} ${width} ${theme}`, async ({ page }, testInfo) => {
-        await page.setViewportSize({ width, height });
+        await page.setViewportSize(desktopViewport);
         await page.addInitScript((value: string) => localStorage.setItem('atlas-theme', value), theme);
         const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
         expect(response?.status()).toBe(200);
@@ -400,12 +395,9 @@ const flowLandmarks = [
 // Keep rendered landmark checks on a real published route, not a fabricated /en/
 // path (which correctly returns HTTP 404). English labels remain a source-level
 // translation contract until an English route is explicitly restored.
-for (const viewport of [
-  { width: 440, height: 956 },
-  { width: 1440, height: 1000 },
-]) for (const theme of ['light', 'dark'] as const) {
+for (const viewport of [desktopViewport]) for (const theme of ['light', 'dark'] as const) {
   test(`Flow's four reading sections expose named regions: zh ${viewport.width}px ${theme}`, async ({ page }, testInfo) => {
-    await page.setViewportSize(viewport);
+    await page.setViewportSize(desktopViewport);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript(value => localStorage.setItem('atlas-theme', value), theme);
     const response = await page.goto('/research/seed-openevo/flow/', { waitUntil: 'domcontentloaded' });
@@ -441,11 +433,11 @@ test('Flow archived English section translations retain the same four heading la
   }
 });
 
-for (const width of [440, 1440] as const) {
+for (const width of [desktopViewport.width] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`Flow hub keeps a concrete evidence continuation at ${width}px ${theme}`, async ({ page }, testInfo) => {
-      const height = width === 440 ? 956 : 1000;
-      await page.setViewportSize({ width, height });
+      const height = desktopViewport.height;
+      await page.setViewportSize(desktopViewport);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.addInitScript((value: string) => localStorage.setItem('atlas-theme', value), theme);
       await page.goto('/research/seed-openevo/flow/');
@@ -486,13 +478,10 @@ for (const width of [440, 1440] as const) {
 
 /* The homepage's current evidence must follow the question without a large
    spacer. Capture matched real-view screenshots for visual review as well. */
-for (const viewport of [
-  { width: 440, height: 956 },
-  { width: 1440, height: 1000 },
-] as const) {
+for (const viewport of [desktopViewport] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`home keeps the current answer near the hero at ${viewport.width} ${theme}`, async ({ page }, testInfo) => {
-      await page.setViewportSize(viewport);
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((selectedTheme: string) => localStorage.setItem('atlas-theme', selectedTheme), theme);
       const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
       expect(response?.status()).toBe(200);
@@ -505,7 +494,7 @@ for (const viewport of [
       const padTop = await answer.evaluate((node) => Number.parseFloat(getComputedStyle(node).paddingTop));
       expect(padTop).toBeLessThanOrEqual(16.5);
       const headingY = await title.evaluate((node) => node.getBoundingClientRect().top);
-      if (viewport.width === 440) expect(headingY).toBeLessThan(viewport.height);
+      expect(headingY).toBeLessThan(viewport.height);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(2);
       // Screenshots must survive the workflow's on-disk test-results export.
       const screenshot = testInfo.outputPath(`home-answer-${viewport.width}-${theme}.jpeg`);

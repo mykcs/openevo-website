@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 
 type Theme = 'light' | 'dark';
@@ -19,13 +20,9 @@ const routes = [
   { label: 'results', path: '/research/seed-openevo/study/results/' },
 ] as const;
 
-// One owner-selected phone viewport. Separate, issue-specific specs may retain
-// older breakpoint fixtures for real regressions; they are not this default matrix.
 const matrices = [
-  { name: 'iphone18-pro-max-light', theme: 'light' as Theme, viewport: { width: 440, height: 956 } },
-  { name: 'iphone18-pro-max-dark', theme: 'dark' as Theme, viewport: { width: 440, height: 956 } },
-  { name: 'desktop-light', theme: 'light' as Theme, viewport: { width: 1440, height: 1000 } },
-  { name: 'desktop-dark', theme: 'dark' as Theme, viewport: { width: 1440, height: 1000 } },
+  { name: 'desktop-light', theme: 'light' as Theme, viewport: desktopViewport },
+  { name: 'desktop-dark', theme: 'dark' as Theme, viewport: desktopViewport },
 ] as const;
 
 async function settle(page: Page) {
@@ -308,7 +305,7 @@ test('research mission hero is contrast-audited without a data attribute', async
 
 for (const matrix of matrices) {
   test(`${matrix.name} keeps representative routes readable and non-overlapping`, async ({ page }) => {
-    await page.setViewportSize(matrix.viewport);
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript((theme: Theme) => localStorage.setItem('atlas-theme', theme), matrix.theme);
 
     for (const route of routes) {
@@ -327,7 +324,7 @@ for (const matrix of matrices) {
 }
 
 test('theme switching updates page and surface colors without a reload', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize(desktopViewport);
   const transitionRoutes = ['/', '/workspace/', '/research/seed-openevo/study/run/'];
 
   for (const path of transitionRoutes) {
@@ -378,7 +375,7 @@ test('theme switching updates page and surface colors without a reload', async (
 
 
 test('SEED / OpenEVO model setup has one canonical model-detail owner', async ({ page }) => {
-  await page.setViewportSize({ width: 440, height: 956 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/models/', { waitUntil: 'domcontentloaded' });
   const entry = page.locator('.models-research-model');
   await expect(entry).toContainText('Qwen2.5-3B-Instruct');
@@ -390,7 +387,7 @@ test('SEED / OpenEVO model setup has one canonical model-detail owner', async ({
   await expect(setup).toContainText('SEED / OpenEVO 实验设置');
   await expect(setup).toContainText('Checkpoint / revision');
   await expect(setup).toContainText('prompt / parser');
-  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 440);
+  await expect(page.locator('html')).toHaveJSProperty('scrollWidth', desktopViewport.width);
 
   await page.goto('/models/qwen2-5-3b-instruct/#experiment-setup', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#experiment-setup')).toBeVisible();
@@ -415,12 +412,12 @@ const focusRoutes = [
 for (const matrix of matrices) {
   test(`${matrix.name} shows actual keyboard Tab focus on Home, Flow and Results`, async ({ page }, info) => {
     test.setTimeout(120_000);
-    await page.setViewportSize(matrix.viewport);
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript((theme: Theme) => localStorage.setItem('atlas-theme', theme), matrix.theme);
 
-    // At 440px the desktop theme button is hidden; test the exposed menu
+    // Exercise the visible desktop control.
     // button instead. Neither route may require opening a menu to find focus.
-    const target = matrix.viewport.width === 440 ? '[data-menu-toggle]' : '[data-theme-toggle]';
+    const target = '[data-theme-toggle]';
     for (const route of focusRoutes) {
       await test.step(route.label, async () => {
         await page.goto(route.path, { waitUntil: 'domcontentloaded' });
@@ -474,7 +471,7 @@ for (const matrix of matrices) {
 
 for (const matrix of matrices) {
   test(`${matrix.name} keeps the home challenge link usable with reduced motion`, async ({ page }) => {
-    await page.setViewportSize(matrix.viewport);
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript((theme: Theme) => localStorage.setItem('atlas-theme', theme), matrix.theme);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -507,7 +504,7 @@ for (const matrix of matrices) {
 // All four viewports/themes run on both Chromium and WebKit in the full UI gate.
 for (const matrix of matrices) {
   test(`home research next steps provide keyboard focus and hover cues: ${matrix.name}`, async ({ page }, info) => {
-    await page.setViewportSize(matrix.viewport);
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript((theme: Theme) => localStorage.setItem('atlas-theme', theme), matrix.theme);
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await settle(page);

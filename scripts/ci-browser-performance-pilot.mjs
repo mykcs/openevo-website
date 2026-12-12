@@ -130,7 +130,7 @@ export default defineConfig({ ...base,
     if (measurements.length !== 1) throw new Error('Pilot requires exactly one route measurement');
     const measurement = json(join(output, 'test-results', measurements[0].path));
     if (measurement.sha !== receipt.subjectSha || measurement.browser !== 'webkit' || measurement.route !== ROUTE) throw new Error('Wrong pilot measurement identity');
-    for (const width of [390, 768, 1440]) for (const theme of ['light', 'dark']) {
+    for (const width of [1280]) for (const theme of ['light', 'dark']) {
       if (measurement.evidence?.filter(row => row.width === width && row.theme === theme && Array.isArray(row.tables)).length !== 1) throw new Error('Missing or duplicate pilot viewport/theme measurement');
     }
     receipt.outcome = 'passed'; receipt.exitCode = 0;

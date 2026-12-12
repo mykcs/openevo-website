@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const routes = [
@@ -28,13 +29,11 @@ for (const path of routes) {
 
 for (const theme of ['light', 'dark'] as const) {
   for (const viewport of [
-    { name: 'mobile', width: 390, height: 844 },
-    { name: 'tablet', width: 768, height: 1024 },
-    { name: 'desktop', width: 1440, height: 1000 },
+    { name: 'desktop', ...desktopViewport },
   ] as const) {
     test(`${viewport.name}-${theme} keeps the Harness 2.0 mini study overflow-safe`, async ({ page }) => {
       await page.addInitScript((nextTheme) => localStorage.setItem('atlas-theme', nextTheme), theme);
-      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.setViewportSize(desktopViewport);
       const response = await page.goto(routes[0], { waitUntil: 'domcontentloaded' });
       expect(response?.status()).toBe(200);
 

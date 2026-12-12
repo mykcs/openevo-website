@@ -63,7 +63,7 @@ export const ESCAPED_UI_REGRESSIONS: EscapedUiRegression[] = [
   },
   {
     id: 'results-mobile-status-overflow',
-    failureClass: 'Results status badges widen the 390px viewport instead of shrinking and wrapping',
+    failureClass: 'Results status badges widen the viewport instead of shrinking and wrapping',
     stage: 'browser',
     gate: 'tests/e2e/results-mobile-overflow.spec.ts',
   },
@@ -99,7 +99,7 @@ export const ESCAPED_UI_REGRESSIONS: EscapedUiRegression[] = [
   },
   {
     id: 'breakpoint-navigation-drift',
-    failureClass: 'desktop/mobile navigation drifts or overlaps at breakpoints',
+    failureClass: 'the global navigation drifts or overlaps',
     stage: 'browser',
     gate: 'tests/e2e/global-header-breakpoints.spec.ts',
   },

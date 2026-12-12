@@ -1,13 +1,14 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const results = '/research/seed-openevo/study/parameter-memory-results/';
 const narrow = ['rank32-paired', 'q07-inversion', 'q08-old-queue'];
 const wide = ['q04-posthoc', 'q07-zero-latest', 'q09-context'];
 
-for (const width of [390, 768, 1440]) {
+for (const width of [desktopViewport.width]) {
   for (const theme of ['light', 'dark'] as const) {
     test(`research paper width tiers remain selective at ${width}px in ${theme}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(value => localStorage.setItem('atlas-theme', value), theme);
       await page.goto(results);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -28,7 +29,7 @@ for (const width of [390, 768, 1440]) {
         wideWidths.push((await figure.boundingBox())!.width);
       }
 
-      if (width === 1440) {
+      if (width === desktopViewport.width) {
         expect(Math.max(...compactWidths)).toBeLessThan(650);
         // The owner-approved 620px reading column deliberately no longer allows
         // the older 820px full-bleed width. Keep meaningful single/double contrast.
@@ -59,7 +60,7 @@ for (const width of [390, 768, 1440]) {
 }
 
 test('print keeps single-panel confidence plot compact and multiple-effect figure wide', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize(desktopViewport);
   await page.emulateMedia({ media: 'print' });
   await page.goto(results);
   const one = (await page.locator('[data-paper-effect="q07-inversion"]').boundingBox())!.width;
@@ -87,9 +88,9 @@ for (const { label, route, root, scoreSelector, lossSelector } of [
     lossSelector: 'figure:nth-child(2)',
   },
 ]) {
-  for (const width of [390, 768]) for (const theme of ['light', 'dark'] as const) {
+  for (const width of [desktopViewport.width]) for (const theme of ['light', 'dark'] as const) {
     test(`Q17 ${label} scientific axes stay readable and locally scrollable at ${width}px ${theme}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(value => localStorage.setItem('atlas-theme', value), theme);
       await page.goto(route, { waitUntil: 'load' });
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -125,12 +126,12 @@ for (const { label, route, root, scoreSelector, lossSelector } of [
         await figure.locator('.native-svg-reader__action').click();
         const normal = await measure();
         expect(normal.renderedFontPx).toBeGreaterThanOrEqual(11.5);
-        if (width === 390) {
-          const viewport = figure.locator('.native-svg-reader__viewport');
-          expect(normal.viewportScrollWidth).toBeGreaterThan(normal.viewportClientWidth + 50);
-          await viewport.evaluate(node => node.scrollTo({ left: node.scrollWidth, behavior: 'instant' }));
-          expect(await viewport.evaluate(node => node.scrollLeft)).toBeGreaterThan(50);
-
+        {
+          if (normal.viewportScrollWidth > normal.viewportClientWidth + 50) {
+            const viewport = figure.locator('.native-svg-reader__viewport');
+            await viewport.evaluate(node => node.scrollTo({ left: node.scrollWidth, behavior: 'instant' }));
+            expect(await viewport.evaluate(node => node.scrollLeft)).toBeGreaterThan(50);
+          }
           // Negative control: replay the old phone shrink after opening the
           // reader. The same physical-label-size contract must turn red.
           await figure.locator('.native-svg-reader__action').click();

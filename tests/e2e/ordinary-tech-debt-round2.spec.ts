@@ -1,7 +1,8 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 test('long-page outline has real geometry and navigates to a heading', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/study/capability-exploration/mechanism-1-0/');
   const outline = page.locator('[data-page-outline]');
   await expect(outline).toBeVisible();
@@ -12,7 +13,8 @@ test('long-page outline has real geometry and navigates to a heading', async ({ 
   expect((await firstLink.boundingBox())?.width ?? 0).toBeGreaterThan(20);
   expect((await firstLink.innerText()).trim().length).toBeGreaterThan(1);
   const target = await firstLink.getAttribute('data-outline-target');
-  await firstLink.click();
+  await firstLink.press('Enter');
+  await expect(page.locator('[id=' + JSON.stringify(target) + ']')).toBeFocused();
   await expect(page).toHaveURL(new RegExp(`#${target}$`));
   await expect(firstLink).toHaveAttribute('aria-current', 'location');
 });

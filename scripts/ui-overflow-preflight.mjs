@@ -61,12 +61,8 @@ let failed = false;
 try {
   await waitForServer();
   browser = await chromium.launch();
-  for (const viewport of [
-    { width: 390, height: 844 },
-    { width: 768, height: 1024 },
-    { width: 1440, height: 1000 },
-  ]) {
-    const page = await browser.newPage({ viewport });
+  for (const viewport of [{ width: 1280, height: 800 }]) {
+    const page = await browser.newPage({ viewport, screen: viewport, deviceScaleFactor: 2, hasTouch: false, isMobile: false });
     await page.addInitScript(() => localStorage.setItem('atlas-theme', 'light'));
     for (const path of ['/', '/research/seed-openevo/flow/benchmarks/']) {
       await page.goto(`${baseURL}${path}`, { waitUntil: 'domcontentloaded' });

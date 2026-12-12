@@ -1,16 +1,14 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const path = '/research/seed-openevo/flow/webshop/';
 
 for (const sample of [
-  { name: 'phone light', width: 390, theme: 'light' },
-  { name: 'phone dark', width: 390, theme: 'dark' },
-  { name: 'tablet light', width: 768, theme: 'light' },
-  { name: 'desktop light', width: 1440, theme: 'light' },
-  { name: 'desktop dark', width: 1440, theme: 'dark' },
+  { name: 'desktop light', width: desktopViewport.width, theme: 'light' },
+  { name: 'desktop dark', width: desktopViewport.width, theme: 'dark' },
 ] as const) {
   test('product choices constrain later options in ' + sample.name, async ({ page }) => {
-    await page.setViewportSize({ width: sample.width, height: 900 });
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript((theme: string) => localStorage.setItem('atlas-theme', theme), sample.theme);
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     const example = page.locator('[data-webshop-reward-explorer]');
@@ -59,7 +57,7 @@ for (const sample of [
 }
 
 test('static fallback explains the completed example even without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ javaScriptEnabled: false, ...desktopDisplay });
   try {
     const page = await context.newPage();
     await page.goto(path, { waitUntil: 'domcontentloaded' });

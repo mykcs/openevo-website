@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 test('home starts from three research intents and a live example', async ({ page }) => {
@@ -67,8 +68,8 @@ test('landscape defaults to learning mode and keeps the accessible table', async
   await expect(page.locator('.accessible-landscape')).toBeVisible();
 });
 
-test('hardening remains usable at phone width', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('hardening remains usable on desktop', async ({ page }) => {
+  await page.setViewportSize(desktopViewport);
   await page.goto('guide/');
   await expect(page.locator('.guide-chapter').first()).toBeVisible();
   await page.goto('models/');

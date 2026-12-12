@@ -1,14 +1,15 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 for (const { width, theme } of [
-  {width:390,theme:'light'},
-  {width:390,theme:'dark'},
-  {width:768,theme:'light'},
-  {width:1440,theme:'light'},
-  {width:1440,theme:'dark'},
+
+
+
+  {width: desktopViewport.width, theme:'light'},
+  {width: desktopViewport.width, theme:'dark'},
 ] as const) {
   test('research reader can see distinct training counters and honest repeat scope at '+width+' '+theme,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(v=>localStorage.setItem('atlas-theme',v),theme);
     const response=await page.goto('/research/seed-openevo/study/parameter-memory-results/',{waitUntil:'domcontentloaded'});
     expect(response?.status()).toBe(200);

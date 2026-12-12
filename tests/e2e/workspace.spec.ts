@@ -52,34 +52,16 @@ test('workspace scores candidates into three buckets and renders reasons, risks,
   await expect(page.locator('.detail-task-actions').getByRole('button', { name: '加入候选' })).toBeVisible();
 });
 
-test('mobile workspace switches between task, candidate, evidence, and compare panes', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('workspace/');
-
-  const nav = page.locator('.workspace-mobile-nav');
-  await expect(nav).toBeVisible();
-  await expect(nav.getByRole('button', { name: '任务' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.workspace-pane-task')).toBeVisible();
-  await expect(page.locator('.workspace-pane-candidates')).not.toBeVisible();
-
-  await nav.getByRole('button', { name: '候选' }).click();
-  await expect(page.locator('.workspace-pane-candidates')).toBeVisible();
-
-  await nav.getByRole('button', { name: '任务' }).click();
-  await expect(page.locator('.workspace-pane-task')).toBeVisible();
-  await expect(page.locator('.workspace-pane-candidates')).not.toBeVisible();
-
-  await nav.getByRole('button', { name: '证据' }).click();
-  await expect(page.locator('.workspace-pane-evidence')).toBeVisible();
-  await nav.getByRole('button', { name: '对比' }).click();
-  await expect(page.locator('.workspace-pane-compare')).toBeVisible();
+test('workspace presents the research panes without a compact tab switcher', async ({ page }) => {
+  await page.goto('workspace/?v=2&mode=modern');
+  await expect(page.locator('.workspace-mobile-nav')).toBeHidden();
+  for (const name of ['task', 'candidates', 'evidence', 'compare']) {
+    await expect(page.locator('.workspace-pane-' + name)).toBeVisible();
+  }
 });
 
-test('mobile candidate quick view opens a native dialog and supports Escape', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('candidate quick view opens a native dialog and supports Escape', async ({ page }) => {
   await page.goto('workspace/?v=2&mode=modern');
-  await page.locator('.workspace-mobile-nav').getByRole('button', { name: '候选' }).click();
-
   await page.locator('.candidate-row').first().getByRole('button', { name: '一眼概览' }).click();
   await expect(page.locator('.quick-view-dialog[open]')).toBeVisible();
   await expect(page.locator('.quick-view-dialog')).toContainText('开放权重');

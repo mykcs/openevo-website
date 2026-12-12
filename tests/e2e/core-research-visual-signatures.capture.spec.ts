@@ -1,10 +1,11 @@
+import { desktopViewport } from './device-profiles';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { matrices, routes, settle, screenshotSignature, type Theme } from './core-research-visual-shared';
 
 test('capture accepted core research screenshot signatures', async ({ context }, testInfo) => {
   // The full 7-route signature baseline is Chromium-only. WebKit still runs a
-  // real, non-skipped 3-route smoke across both viewports and both themes:
+  // real, non-skipped 3-route smoke on desktop in both themes:
   // our release gate requires every allocated case to pass on its first run.
   const chromiumCapture = testInfo.project.name === 'chromium';
   const captureRoutes = chromiumCapture
@@ -17,7 +18,7 @@ test('capture accepted core research screenshot signatures', async ({ context },
     // themes accumulates conflicting scripts whose execution order is undefined.
     const page = await context.newPage();
     try {
-      await page.setViewportSize(matrix.viewport);
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((theme: Theme) => localStorage.setItem('atlas-theme', theme), matrix.theme);
       for (const route of captureRoutes) {
         // Captured signatures are reusable evidence. Reject a 404/error page

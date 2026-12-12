@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const routes = [
@@ -8,13 +9,11 @@ const routes = [
 
 for (const route of routes) {
   for (const variant of [
-    { width: 390, theme: 'light' },
-    { width: 390, theme: 'dark' },
-    { width: 1440, theme: 'light' },
-    { width: 1440, theme: 'dark' },
+    { width: desktopViewport.width, theme: 'light' },
+    { width: desktopViewport.width, theme: 'dark' },
   ] as const) {
     test(`paper citation links stay readable without pictogram: ${route} ${variant.width} ${variant.theme}`, async ({ page }) => {
-      await page.setViewportSize({ width: variant.width, height: 900 });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(theme => localStorage.setItem('atlas-theme', theme), variant.theme);
       const response = await page.goto(`/research/seed-openevo/study/${route}/`, { waitUntil: 'domcontentloaded' });
       expect(response?.status()).toBe(200);

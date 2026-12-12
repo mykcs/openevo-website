@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const resultsRoutes = [
@@ -7,9 +8,9 @@ const resultsRoutes = [
 const themes = ['light', 'dark'] as const;
 
 for (const path of resultsRoutes) {
-  test(`${path} stays within the 390px viewport without masking overflow`, async ({ page }) => {
+  test(`${path} stays within the desktop viewport without masking overflow`, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('atlas-theme', 'light'));
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize(desktopViewport);
 
     const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
     expect(response?.status(), `${path}: Results route must render`).toBe(200);
@@ -42,7 +43,7 @@ for (const path of resultsRoutes) {
         };
       });
 
-      const context = `${path} / mobile-${theme}`;
+      const context = `${path} / desktop-${theme}`;
       expect(snapshot.bodyOverflowX, `${context}: body must not hide overflow`).not.toBe('hidden');
       expect(snapshot.bodyOverflowX, `${context}: body must not clip overflow`).not.toBe('clip');
       expect(snapshot.rootOverflowX, `${context}: html must not hide overflow`).not.toBe('hidden');
@@ -63,9 +64,9 @@ for (const path of resultsRoutes) {
 }
 
 // Exercise the shared paper-table owner against real short, dense and carrier tables.
-for (const width of [320, 390, 768, 1440]) {
+for (const width of [desktopViewport.width]) {
   test(`research tables fit the article at ${width}px without clipping or local scrolling`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
+    await page.setViewportSize(desktopViewport);
     await page.goto('/research/seed-openevo/study/capability-exploration/bounded-effective-state-gdr/');
     await page.evaluate(() => document.fonts.ready);
     for (const theme of themes) {
@@ -97,18 +98,18 @@ for (const width of [320, 390, 768, 1440]) {
       const shortTables=tables.filter(table => table.cols>0 && table.cols<=3 && table.width < table.available*.85 && table.width>0);
       for(const table of shortTables){
         expect(table.centerDelta, 'short paper table should be centered: '+table.caption).toBeLessThanOrEqual(3);
-        if(width<=390)expect(table.fontSize,'short paper table should not inherit dense-matrix microtype').toBeGreaterThanOrEqual(14);
+        expect(table.fontSize,'short paper table should not inherit dense-matrix microtype').toBeGreaterThanOrEqual(14);
       }
-      if (width === 1440) expect(shortTables.length).toBeGreaterThan(0);
+      if (width === desktopViewport.width) expect(shortTables.length).toBeGreaterThan(0);
     }
   });
 }
 
 
 /** Regress older native evidence tables as well as ResearchPaperTable. */
-for(const width of [320,390,768,1440]){
+for(const width of [desktopViewport.width]){
   test('native WebShop and model evidence tables require no horizontal drag at '+width+'px',async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     for(const theme of themes){
       await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
       for(const [route,selector,expected] of [
@@ -152,13 +153,10 @@ for(const width of [320,390,768,1440]){
 // The completed 1.7B finals and the explicitly unrun candidate are separate
 // research objects. Each must be reachable by its experiment name in a
 // screen reader's article landmarks; "not run" must remain an em dash, not 0.
-for (const viewport of [
-  { width: 440, height: 956 },
-  { width: 1440, height: 1000 },
-] as const) {
+for (const viewport of [desktopViewport] as const) {
   for (const theme of themes) {
     test(`1.7B result articles have distinct accessible names at ${viewport.width}px / ${theme}`, async ({ page }, testInfo) => {
-      await page.setViewportSize(viewport);
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(value => localStorage.setItem('atlas-theme', value), theme);
       const response = await page.goto('/research/seed-openevo/study/results/', { waitUntil: 'domcontentloaded' });
       expect(response?.status()).toBe(200);

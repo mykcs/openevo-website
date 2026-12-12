@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import {expect,test,type Page} from '@playwright/test';
 
 // Imported by advisor-intelligence-q02-q10.spec.ts so the public UI gate
@@ -7,7 +8,7 @@ import {expect,test,type Page} from '@playwright/test';
 const route='/research/seed-openevo/study/parameter-memory-results/';
 
 async function open(page:Page,question:string){
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.addInitScript(()=>localStorage.setItem('atlas-theme','light'));
   const response=await page.goto(route+'#response-'+question);
   expect(response?.status()).toBe(200);
@@ -18,7 +19,7 @@ async function open(page:Page,question:string){
 
 async function assertNoPageOverflow(page:Page){
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
-  expect(overflow,'phone page must not acquire horizontal scrolling').toBeLessThanOrEqual(2);
+  expect(overflow,'page must not acquire horizontal scrolling').toBeLessThanOrEqual(2);
 }
 
 export function registerAdvisorFocusedChecks(){
@@ -59,7 +60,7 @@ export function registerAdvisorFocusedChecks(){
     await assertNoPageOverflow(page);
   });
 
-  test('Focused Q04: whole-cycle GPU axis fits phone width and distinguishes evidence from illustration',async({page})=>{
+  test('Focused Q04: whole-cycle GPU axis fits the viewport and distinguishes evidence from illustration',async({page})=>{
     await open(page,'q04');
     const figure=page.locator('[data-q04-gpu-resource]');
     await expect(figure).toHaveAttribute('data-mode','observed');

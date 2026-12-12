@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type TestInfo } from '@playwright/test';
 import { matrices, routes, settle, screenshotSignature as captureSignature, type Theme } from './core-research-visual-shared';
@@ -68,7 +69,7 @@ if (JSON.stringify(actualKeys) !== JSON.stringify(expectedKeys)) {
 for (const matrix of matrices) {
   test(`${matrix.key} core research screenshots stay near the accepted visual signatures`, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'chromium', 'Committed visual signatures are Chromium-specific');
-    await page.setViewportSize(matrix.viewport);
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript((theme: Theme) => localStorage.setItem('atlas-theme', theme), matrix.theme);
 
     for (const route of routes) {

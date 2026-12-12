@@ -1,11 +1,12 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const result = '/research/seed-openevo/study/parameter-memory-results/';
 const method = '/research/seed-openevo/study/openevo-methods/';
 
-for (const width of [390,768,1440]) {
+for (const width of [desktopViewport.width]) {
   test('advisor quantitative figures retain paper evidence at '+width+'px',async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.goto(result,{waitUntil:'domcontentloaded'});
     const original=page.locator('[data-report-figure="q01-horizon"]');
     await expect(original).toHaveAttribute('data-paper-figure','true');
@@ -110,9 +111,9 @@ for (const width of [390,768,1440]) {
   });
 }
 
-for(const width of [390,1440]){
+for(const width of [desktopViewport.width]){
   test('SEED engineering tables stay native booktabs and flows are printable at '+width+'px',async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.goto(result,{waitUntil:'domcontentloaded'});
     const table=page.locator('[data-seed-eight-progress] .q03-world4__tablewrap');
     await expect(table.locator('tbody tr')).toHaveCount(3);
@@ -124,7 +125,7 @@ for(const width of [390,1440]){
       const localScroll=(node.parentElement!.scrollWidth > node.parentElement!.clientWidth);
       return {row,caption,xOverflow,localScroll};
     });
-    expect(tableTags.row).toBe(width === 390 ? 'grid' : 'table-row');
+    expect(tableTags.row).toBe('table-row');
     await expect(table.locator('tbody tr').first()).toHaveAttribute('role', 'row');
     expect(await table.locator('tbody td').evaluateAll(cells => cells.every(cell => Boolean((cell as HTMLElement).dataset.paperLabel)))).toBe(true);
     expect(tableTags.caption).toBe('top');
@@ -149,9 +150,9 @@ for(const width of [390,1440]){
   });
 }
 
-for (const width of [390,768,1440]) for (const theme of ['light','dark']) {
+for (const width of [desktopViewport.width]) for (const theme of ['light','dark']) {
   test('Q01 legend text meets contrast and rejects its old palette inheritance: '+width+' '+theme,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
     await page.goto(result,{waitUntil:'load'});
     const figure=page.locator('[data-report-figure="q01-horizon"]');

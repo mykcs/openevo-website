@@ -1,11 +1,12 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const route = '/research/seed-openevo/study/parameter-memory-results/#q04-gpu-resources';
 
-for (const width of [390, 768, 1440]) {
+for (const width of [desktopViewport.width]) {
   for (const theme of ['light', 'dark'] as const) {
     test(`Q04 phase-oriented GPU evidence and schematic are unambiguous at ${width}px ${theme}`, async ({ page }, testInfo) => {
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(next => localStorage.setItem('atlas-theme', next), theme);
       await page.goto(route);
       const root = page.locator('[data-q04-gpu-resource]');
@@ -36,9 +37,8 @@ for (const width of [390, 768, 1440]) {
       }));
       expect(axis.width).toBeLessThanOrEqual(axis.parent + 1);
       expect(Math.abs(axis.width - axis.parent)).toBeLessThanOrEqual(1);
-      if (width === 390) await expect(root.locator('.q04-gpu__overview')).toBeVisible();
-      if (width === 1440) await expect(root.locator('.q04-gpu__overview')).toBeHidden();
-      const capture = (width === 390 && theme === 'light') || (width === 1440 && theme === 'dark');
+      if (width === desktopViewport.width) await expect(root.locator('.q04-gpu__overview')).toBeHidden();
+      const capture = (theme === 'light') || (width === desktopViewport.width && theme === 'dark');
       if (capture) await root.screenshot({ path: testInfo.outputPath(`q04-observed-${width}-${theme}.png`), animations: 'disabled' });
 
       const demo = root.getByRole('button', { name: '完整曲线示意' });
@@ -63,7 +63,7 @@ for (const width of [390, 768, 1440]) {
 }
 
 test('Q04 truth remains available with JavaScript disabled', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ javaScriptEnabled: false, ...desktopDisplay });
   const page = await context.newPage();
   await page.goto(route);
   const root = page.locator('[data-q04-gpu-resource]');

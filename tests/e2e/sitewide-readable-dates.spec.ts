@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import {expect,test} from '@playwright/test';
 
 const DATE_RE=/20\d\d 年 (?:[1-9]|1[0-2]) 月 (?:[1-9]|[12]\d|3[01]) 日/;
@@ -10,9 +11,9 @@ const pages=[
   '/research/seed-openevo/study/parameter-memory-results/',
 ];
 
-for(const width of [440,1440]){
+for(const width of [desktopViewport.width]){
   test('human dates stay canonical across static and hydrated pages at '+width+'px',async ({page})=>{
-    await page.setViewportSize({width,height:width===440?956:1000});
+    await page.setViewportSize(desktopViewport);
     for(const path of pages){
       const response=await page.goto(path,{waitUntil:'domcontentloaded'});
       expect(response?.status(),path).toBe(200);

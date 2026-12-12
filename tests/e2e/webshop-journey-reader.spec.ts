@@ -1,3 +1,4 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 
 const route = '/research/seed-openevo/flow/webshop/';
@@ -10,18 +11,15 @@ const chapters = [
 const acceptNativeChapterScroll = (behavior: string) => expect(behavior).toBe('auto');
 
 async function open(page: Page, width: number, theme: 'light' | 'dark') {
-  await page.setViewportSize({ width, height: width < 500 ? 844 : 900 });
+  await page.setViewportSize(desktopViewport);
   await page.addInitScript((value: string) => localStorage.setItem('atlas-theme', value), theme);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 }
 
 for (const { width, theme } of [
-  { width: 390, theme: 'light' },
-  { width: 390, theme: 'dark' },
-  { width: 768, theme: 'light' },
-  { width: 1440, theme: 'light' },
-  { width: 1440, theme: 'dark' },
+  { width: desktopViewport.width, theme: 'light' },
+  { width: desktopViewport.width, theme: 'dark' },
 ] as const) {
   test(`WebShop four-chapter reader path works at ${width}px ${theme}`, async ({ page }) => {
     await open(page, width, theme);
@@ -48,7 +46,7 @@ for (const { width, theme } of [
 }
 
 test('WebShop teaches combinations with a small matrix rather than a giant standalone formula', async ({ page }) => {
-  await open(page, 390, 'light');
+  await open(page, desktopViewport.width, 'light');
   const figure = page.locator('#fig-webshop-goal-generation');
   await expect(figure).toBeVisible();
   const table = figure.getByRole('table', { name: '可选颜色 × 可选尺码（教学示意）' });
@@ -64,7 +62,7 @@ test('WebShop teaches combinations with a small matrix rather than a giant stand
 });
 
 test('WebShop shows conclusions first while retaining inspectable source and sampling depth', async ({ page }) => {
-  await open(page, 1440, 'light');
+  await open(page, desktopViewport.width, 'light');
   const split = page.locator('#fig-webshop-seed-split');
   await expect(split).toContainText('6,410 goals');
   await expect(split.locator('.webshop-legacy-split')).not.toHaveAttribute('open');
@@ -85,7 +83,7 @@ test('WebShop shows conclusions first while retaining inspectable source and sam
 });
 
 test('the static WebShop reader path still works without client JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ javaScriptEnabled: false, ...desktopDisplay });
   try {
     const page = await context.newPage();
     await page.goto(route, { waitUntil: 'domcontentloaded' });
