@@ -34,7 +34,6 @@ function expectInsideViewport(rect: { x: number; y: number; width: number; heigh
 }
 
 test('standalone step-by-step controls stay local until the reader enters interaction', async ({ page }) => {
-  const viewport = { ...desktopViewport };
   await page.setViewportSize(desktopViewport);
 
   for (const [path, kind] of ownerRoutes) {
@@ -50,13 +49,12 @@ test('standalone step-by-step controls stay local until the reader enters intera
       expect(await transport.evaluate((node) => Boolean(node.closest('[data-interactive-research-explainer]')))).toBe(true);
       const rect = await transport.boundingBox();
       expect(rect).not.toBeNull();
-      expectInsideViewport(rect!, viewport.width, viewport.height);
+      expectInsideViewport(rect!, desktopViewport.width, desktopViewport.height);
     });
   }
 });
 
 test('embedded Lab explainer controls do not enter the first screen before the explainer', async ({ page }) => {
-  const viewport = { ...desktopViewport };
   await page.setViewportSize(desktopViewport);
   for (const path of ['/lab/']) {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
@@ -73,7 +71,6 @@ test('embedded Lab explainer controls do not enter the first screen before the e
 });
 
 test('WebShop transport docks only after interaction and stays inside the viewport', async ({ page }) => {
-  const viewport = desktopViewport;
   await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/webshop/', { waitUntil: 'domcontentloaded' });
   await settle(page);
@@ -84,7 +81,7 @@ test('WebShop transport docks only after interaction and stays inside the viewpo
   await expect(transport).toHaveCSS('position', 'fixed');
   const rect = await transport.boundingBox();
   expect(rect).not.toBeNull();
-  expectInsideViewport(rect!, viewport.width, viewport.height);
+  expectInsideViewport(rect!, desktopViewport.width, desktopViewport.height);
 });
 
 test('canonical-only comparison routes never expose a floating step transport', async ({ page }) => {

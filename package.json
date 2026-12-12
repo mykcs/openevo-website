@@ -119,8 +119,7 @@
     "tailwindcss": "^4.3.5"
   },
   "overrides": {
-    "@vitejs/plugin-react": "^6.0.5",
-    "rolldown": "1.2.13"
+    "@vitejs/plugin-react": "^6.0.5"
   },
   "allowScripts": {
     "esbuild@0.25.12": true,
