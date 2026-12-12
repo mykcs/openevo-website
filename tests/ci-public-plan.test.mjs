@@ -67,9 +67,9 @@ test('real planner CLI preserves typography focused-to-full, docs zero, manual f
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'scripts'));
   copyFileSync(new URL('../scripts/ci-public-plan.mjs', import.meta.url), join(root, 'scripts/ci-public-plan.mjs'));
-  writeFileSync(join(root, 'scripts/vercel-ui-plan.ts'), "console.log(JSON.stringify({mode:process.env.TEST_PLAN_MODE,risk:'local',reason:'fixture'}));\n");
-  const run = (mode, changes = {}) => spawnSync(process.execPath, ['scripts/ci-public-plan.mjs'], {
-    cwd: root, encoding: 'utf8', env: { ...process.env, CI_BASE_SHA: 'a'.repeat(40), CI_HEAD_SHA: 'b'.repeat(40), CI_UNIFIED_BROWSER: '1', CI_HEAD_REF: 'ci/ordinary', TEST_PLAN_MODE: mode, ...changes },
+  writeFileSync(join(root, 'scripts/vercel-ui-plan.ts'), "console.log(JSON.stringify({mode:process.env.TEST_PLAN_MODE,risk:'local',reason:'fixture',changedFiles:[process.env.TEST_FILE]}));\n");
+  const run = (mode, changes = {}) => spawnSync(process.execPath, ['scripts/ci-public-plan.mjs', '--github-output'], {
+    cwd: root, encoding: 'utf8', env: { ...process.env, CI_BASE_SHA: 'a'.repeat(40), CI_HEAD_SHA: 'b'.repeat(40), CI_UNIFIED_BROWSER: '1', CI_HEAD_REF: 'ci/ordinary', TEST_PLAN_MODE: mode, GITHUB_OUTPUT: join(root, 'plan-output'), ...changes },
   });
   for (const [mode, ref, expectedMode, count] of [
     ['skip', 'docs/typography-closeout', 'skip', 0], ['focused', 'ci/ordinary', 'focused', 1],
@@ -79,6 +79,13 @@ test('real planner CLI preserves typography focused-to-full, docs zero, manual f
     assert.equal(result.status, 0, result.stderr);
     const output = JSON.parse(result.stdout.split('\n').find(line => line.startsWith('{')));
     assert.equal(output.mode, expectedMode); assert.equal(output.browser_total, count);
+  }
+  for (const file of ['tests/e2e/device-profiles.ts', 'playwright.config.ts', 'tests/e2e/lab-playwright.config.ts', 'tests/e2e/header.spec.ts']) {
+    const output = join(root, 'candidate-output');
+    writeFileSync(output, '');
+    const result = run('full', { TEST_FILE: file, GITHUB_OUTPUT: output });
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(readFileSync(output, 'utf8').split('\n').includes(`profile_changed=${!file.endsWith('header.spec.ts')}`));
   }
   assert.notEqual(run('full', { CI_HEAD_REF: '' }).status, 0);
   assert.notEqual(run('unrecognized').status, 0);
@@ -162,6 +169,12 @@ test('docs skip unused artifacts while full capture retains original baseline, e
   for (const [head, maxFailures, retention] of [['ci/ordinary', '1', 3], ['ci/typography', '0', 7]]) {
     const context = { needs: { plan: { outputs: { head_ref: head } } } };
     assert.equal(evaluate(max, context), maxFailures); assert.equal(evaluate(days, context), retention);
+  }
+  assert.ok(job(workflow, 'plan').includes('profile_changed: ${{ steps.plan.outputs.profile_changed }}'));
+  for (const [profile_changed, limit] of [['true', '0'], ['false', '1']]) {
+    const context = { needs: { plan: { outputs: { head_ref: 'ci/ordinary', profile_changed } } } };
+    assert.equal(evaluate(max, context), limit);
+    assert.equal(evaluate(days, context), 3);
   }
   assert.match(job(workflow, 'extras'), /ci-ui-gate\.mjs extras/);
   assert.match(job(workflow, 'extras'), /global-header-visibility\.spec\.ts --project=webkit-desktop/);

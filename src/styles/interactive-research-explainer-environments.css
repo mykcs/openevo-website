@@ -14,6 +14,33 @@
 
 .irx-score-strip{grid-column:1/-1;padding:.7rem .85rem;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--irx-shadow-soft)}
 
+/* The product and its event trace share a row in the article column.
+ * A score belongs below both panels. Keep the explanatory note full width. */
+@container irx (min-width:520px) and (max-width:880px) {
+  .irx-webshop .irx-webshop-stage:has(.irx-product-detail) {
+    grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+    gap:var(--space-3);
+  }
+  .irx-webshop-stage:has(.irx-product-detail) .irx-event-tape {grid-area:1 / 2}
+  .irx-webshop-stage:has(.irx-product-detail) .irx-event-tape dl>div {
+    grid-template-columns:minmax(0,1fr);
+    gap:var(--space-1);
+    padding:var(--space-2);
+  }
+  .irx-webshop-stage:has(.irx-product-detail) .irx-score-strip {grid-row:2}
+  .irx-webshop-stage:has(.irx-product-detail) .irx-shop-header {padding:var(--space-2)}
+  .irx-webshop-stage:has(.irx-product-detail) .irx-shop-header label {min-width:0}
+  .irx-webshop .irx-product-detail {
+    grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);
+    gap:var(--space-2);
+    padding:var(--space-2);
+  }
+  .irx-webshop .irx-product-image-large {min-height:0;aspect-ratio:1}
+  .irx-webshop .irx-options {flex-wrap:wrap}
+  .irx-webshop .irx-product-detail h3 {margin-block:var(--space-1) var(--space-2)}
+  .irx-webshop .irx-product-detail p {margin-block:var(--space-1)}
+}
+
 /* The WebShop event tape occupies a narrow right-hand column on desktop.
  * At that component width, a fixed 118px label rail leaves Chinese prose
  * only five or six glyphs per line. Give the text its own full-width row;

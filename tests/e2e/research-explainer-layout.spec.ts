@@ -286,6 +286,10 @@ test('Desktop WebShop stage fits one screen and product columns do not overlap',
       const next = root.locator('button[aria-label="下一步"], button[aria-label="Next step"]');
       for (let index = 0; index < 5; index += 1) await next.click();
       await page.waitForTimeout(120);
+      await expect(root.locator('.irx-product-image-large')).toBeVisible();
+      await expect(root.locator('.irx-product-detail > div:last-child')).toBeVisible();
+      await expect(root.locator('.irx-event-tape')).toBeVisible();
+      await expect(root.locator('.irx-score-strip')).toBeVisible();
       const result = await page.evaluate(({ height }) => {
         const stage = document.querySelector<HTMLElement>('.irx-webshop .irx-stage')?.getBoundingClientRect();
         const image = document.querySelector<HTMLElement>('.irx-webshop .irx-product-image-large')?.getBoundingClientRect();

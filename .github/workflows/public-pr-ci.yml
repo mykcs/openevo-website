@@ -33,6 +33,7 @@ jobs:
     timeout-minutes: 3
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
+      profile_changed: ${{ steps.plan.outputs.profile_changed }}
       browser_total: ${{ steps.plan.outputs.browser_total }}
       matrix_json: ${{ steps.plan.outputs.matrix_json }}
       sha: ${{ steps.candidate.outputs.sha }}
@@ -322,7 +323,9 @@ jobs:
       - name: Run complete UI and research figure acceptance shard
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: figure-inventory/playwright-run.json
-          MAX_FAILURES: ${{ contains(needs.plan.outputs.head_ref, 'typography') && '0' || '1' }}
+          # A shared profile can affect every route. Collect every first-attempt
+          # failure while retaining the same nonzero exit and evidence checks.
+          MAX_FAILURES: ${{ (contains(needs.plan.outputs.head_ref, 'typography') || needs.plan.outputs.profile_changed == 'true') && '0' || '1' }}
         run: node scripts/ci-ui-test-list.mjs timed test:ui:all ${{ matrix.browser }} ${{ matrix.shard }} ${{ matrix.total }} figure-inventory/expected-playwright.json scripts/ci-ui-test-timings-20261029-figure.json figure-inventory/playwright-run.json "$MAX_FAILURES"
 
       - name: Seal successful shard evidence

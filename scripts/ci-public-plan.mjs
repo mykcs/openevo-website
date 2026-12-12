@@ -85,6 +85,9 @@ export const planPublicBrowserAllocation = (env = process.env) => {
   return {
     mode: plan.mode,
     risk: plan.risk,
+    profileChanged: (plan.changedFiles ?? []).some(path => [
+      'tests/e2e/device-profiles.ts', 'playwright.config.ts', 'tests/e2e/lab-playwright.config.ts',
+    ].includes(path)),
     reason: plan.reason,
     ...allocation,
   };
@@ -107,6 +110,7 @@ if (isMain) {
     if (process.argv.includes('--github-output')) {
       const output = process.env.GITHUB_OUTPUT;
       if (!output) throw new Error('GITHUB_OUTPUT is required with --github-output');
+      appendFileSync(output, `profile_changed=${plan.profileChanged}\n`);
       appendFileSync(output, `mode=${plan.mode}\n`);
       appendFileSync(output, `browser_total=${plan.browserTotal}\n`);
       appendFileSync(output, `shards_json=${JSON.stringify(plan.shards)}\n`);
