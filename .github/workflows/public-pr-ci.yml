@@ -326,7 +326,7 @@ jobs:
           # A shared profile can affect every route. Collect every first-attempt
           # failure while retaining the same nonzero exit and evidence checks.
           MAX_FAILURES: ${{ (contains(needs.plan.outputs.head_ref, 'typography') || needs.plan.outputs.profile_changed == 'true') && '0' || '1' }}
-        run: node scripts/ci-ui-test-list.mjs timed test:ui:all ${{ matrix.browser }} ${{ matrix.shard }} ${{ matrix.total }} figure-inventory/expected-playwright.json scripts/ci-ui-test-timings-20261029-figure.json figure-inventory/playwright-run.json "$MAX_FAILURES"
+        run: node scripts/ci-ui-test-list.mjs timed test:ui:all ${{ matrix.browser }} ${{ matrix.shard }} ${{ matrix.total }} figure-inventory/expected-playwright.json scripts/ci-ui-test-timings-20261212-figure.json figure-inventory/playwright-run.json "$MAX_FAILURES"
 
       - name: Seal successful shard evidence
         run: node scripts/verify-cloud-figure-evidence.mjs shard .

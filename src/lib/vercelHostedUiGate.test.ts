@@ -191,6 +191,7 @@ describe('Vercel hosted UI gate planner', () => {
       'scripts/verify-cloud-figure-evidence-future.mjs',
       'scripts/wait-for-cloud-figure-artifact.mjs',
       'scripts/ci-ui-test-timings-20261029-figure.json',
+      'scripts/ci-ui-test-timings-20261212-figure.json',
       'scripts/ci-ui-test-timings-20261029-public.json',
       'tests/e2e/figure-evidence.ts',
       'tests/e2e/sitewide-figure-width-scope.spec.ts',
