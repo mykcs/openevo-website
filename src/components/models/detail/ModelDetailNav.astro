@@ -1,7 +1,7 @@
 ---
 import type { Locale } from '../../../i18n';
-interface Props { locale: Locale; modelId?: string }
-const { locale, modelId } = Astro.props;
+interface Props { locale: Locale; modelId?: string; showReproducibility: boolean }
+const { locale, modelId, showReproducibility } = Astro.props;
 const showExperimentSetup = modelId === 'qwen2-5-3b-instruct';
 const items = locale === 'zh'
   ? [
@@ -11,7 +11,7 @@ const items = locale === 'zh'
       ['architecture', '架构'],
       ['training-runtime', '训练与运行时'],
       ['hardware', '硬件'],
-      ['reproducibility', '版本与复现'],
+      ...(showReproducibility ? [['reproducibility', '版本与复现']] : []),
       ['paper-adoption', '论文采用'],
       ['evidence', '证据'],
       ['unknowns', '未知项'],
@@ -23,7 +23,7 @@ const items = locale === 'zh'
       ['architecture', 'Architecture'],
       ['training-runtime', 'Training & runtime'],
       ['hardware', 'Hardware'],
-      ['reproducibility', 'Revision & reproduction'],
+      ...(showReproducibility ? [['reproducibility', 'Revision & reproduction']] : []),
       ['paper-adoption', 'Paper adoption'],
       ['evidence', 'Evidence'],
       ['unknowns', 'Unknowns'],

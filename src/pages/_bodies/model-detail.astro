@@ -24,6 +24,7 @@ const joiner = locale === 'zh' ? '、' : ', ';
 const relationJoiner = locale === 'zh' ? '；' : '; ';
 const alternateName = model.official_name && !isSameCanonicalName(model.name, model.official_name) ? model.official_name : undefined;
 const identityTrail = modelIdentityTrail(model);
+const showReproducibility = Boolean(model.access || model.openness.classification || model.reproducibility);
 const statusText = (value: string | undefined) => {
   if (!value) return m.format.unknown;
   if (value in m.format.semanticStatus) return semanticStatusLabel(value, locale);
@@ -64,7 +65,7 @@ const positioning = model.checkpoint.specializations.length ? model.checkpoint.s
       <details class="model-detail-actions">
         <summary>{locale === 'zh' ? '引用、来源与页内导航' : 'Citation, sources, and page navigation'}</summary>
         <ModelDetailTools client:load model={model} locale={locale} />
-        <ModelDetailNav locale={locale} modelId={model.id} />
+        <ModelDetailNav locale={locale} modelId={model.id} showReproducibility={showReproducibility} />
       </details>
     </header>
     <CatalogFreshnessNotice locale={locale} compact={true} />
@@ -124,7 +125,7 @@ const positioning = model.checkpoint.specializations.length ? model.checkpoint.s
       </div>
     </section>
 
-    {(model.access || model.openness.classification || model.reproducibility) && <section class="detail-section" id="reproducibility">
+    {showReproducibility && <section class="detail-section" id="reproducibility">
       <h2>{m.detail.accessTitle}</h2>
       <div class="fact-grid">
         {model.access && <>

@@ -9,7 +9,7 @@ const isZh = locale === 'zh';
 const t = (zh: string, en: string) => isZh ? zh : en;
 const paperHref = localePath(locale, '/papers/seed/');
 const modelHref = localePath(locale, '/models/qwen2-5-3b-instruct/');
-const guideHref = `${localePath(locale, '/guide/')}#seed-reproduction`;
+const guideHref = `${localePath(locale, '/guide/')}#seed-guide-title`;
 const workspaceHref = `${localePath(locale, '/workspace/')}?v=2&mode=method&paper=seed&model=qwen2-5-3b-instruct&role=actor&roles=actor%2Canalyzer&update=rl&access=local&runtime=verl&open=1`;
 
 const alfworldInstall = `conda create -n seed python==3.12 -y
@@ -215,7 +215,7 @@ OPENAI_MODEL=glm-5.2`;
     </ul>
   </section>
 
-  <footer class="repro-footer"><strong>{t('主线没有变：', 'The mainline never changes: ')}</strong>{t('先定义想证明什么，再决定模型、环境和算力。市场没有论文原卡时，要么改变实验声明，要么换供应商；不能改变事实的名字。', 'Define what you want to prove, then choose model, environment, and compute. If the marketplace lacks the paper’s GPU, either change the experiment claim or change providers; do not rename the facts.')}<nav><a href={compact ? guideHref : paperHref}>{compact ? t('打开完整实操', 'Open full practical guide') : t('SEED 论文页', 'SEED paper')} →</a><a href={modelHref}>Qwen2.5-3B-Instruct →</a><a href={workspaceHref}>{t('预填方法验证工作台', 'Prefill method workspace')} →</a></nav></footer>
+  <footer class="repro-footer"><strong>{t('主线没有变：', 'The mainline never changes: ')}</strong>{t('先定义想证明什么，再决定模型、环境和算力。市场没有论文原卡时，要么改变实验声明，要么换供应商；不能改变事实的名字。', 'Define what you want to prove, then choose model, environment, and compute. If the marketplace lacks the paper’s GPU, either change the experiment claim or change providers; do not rename the facts.')}<nav><a href={compact ? guideHref : paperHref}>{compact ? t('查看 SEED 复现参考', 'View SEED reproduction references') : t('SEED 论文页', 'SEED paper')} →</a><a href={modelHref}>Qwen2.5-3B-Instruct →</a><a href={workspaceHref}>{t('预填方法验证工作台', 'Prefill method workspace')} →</a></nav></footer>
 </section>
 
 <style>
