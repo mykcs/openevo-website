@@ -80,6 +80,23 @@ async function assertQuickViewComposition(dialog:Locator){
   expect(composition.closeAfterHeading).toBe(true);
 }
 
+test('model detail navigation mirrors the available reproduction section', async ({ page }) => {
+  for (const model of ['qwen3-8b', 'kimi-k2-instruct']) {
+    await page.goto('/models/' + model + '/', { waitUntil: 'domcontentloaded' });
+    const menu = page.locator('.model-detail-actions');
+    await menu.locator(':scope > summary').click();
+    const link = menu.locator('.model-detail-nav a[href="#reproducibility"]');
+    const section = page.locator('section#reproducibility');
+    const count = await section.count();
+    expect(count).toBeLessThanOrEqual(1);
+    await expect(link).toHaveCount(count);
+    if (count === 1) {
+      await link.click();
+      await expect(section).toBeInViewport();
+    }
+  }
+});
+
 // These witnesses cover legacy v2-closeout UI roles that used to bypass
 // the established semantic scale. The model/paper catalogs and research
 // diagrams have separate visual gates.
