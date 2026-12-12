@@ -124,6 +124,16 @@ export const intelligenceTypographyDelta = {
  * All typography declarations remain reconciled against the sealed inventory.
  * Changed rendered surfaces require their separate cloud browser receipts. */
 export const contentReorganizationProofs = {
+  "src/components/research/OpenEvoCeilingStrategy.astro": {
+    "currentSourceSha256": "a6ecdf232ce78a4d2a2beefd96a134f0551526535180207aa62729c52fa3c495",
+    "priorSourceSha256": "5b867d980654bbe7497e7d7f2838aac0ee408bb0e262304e1a166ab491191d2f",
+    "reason": "Add only the missing #ceiling-7b-final-closeout fragment target to the existing evidence block. All text and CSS are unchanged. Current browser evidence is required."
+  },
+  "src/components/research/OpenEvoGdrDirectApplyExplainer.astro": {
+    "currentSourceSha256": "e913c97a4243d0f2bf393fa83d03e2066072d6aca97012ce380f92eb5b57dab6",
+    "priorSourceSha256": "9849486b507ff195101cf8904695826cd49ab9ec40b9d7f952634c0387403c0e",
+    "reason": "Add only the missing #technical-evidence fragment target to the existing evidence block. All text and CSS are unchanged. Current browser evidence is required."
+  },
   "src/components/research/Lyg2171ServerOverview.astro": {
     "currentSourceSha256": "a8ea8c54f131e4fadb486a36dd45ac7eb59cb5730edb6440e74ed58fb44fbea1",
     "priorSourceSha256": "57862a9badd1e5a6f45b1258b4a44b5c0ae97930201242754d45e17ee92745ef",

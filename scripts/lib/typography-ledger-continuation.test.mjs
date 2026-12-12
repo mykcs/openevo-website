@@ -84,6 +84,24 @@ for (const [name, restore] of [
   });
 }
 
+for (const [name, anchor] of [
+  ['OpenEvoCeilingStrategy.astro', 'ceiling-7b-final-closeout'],
+  ['OpenEvoGdrDirectApplyExplainer.astro', 'technical-evidence'],
+]) {
+  test('only the evidence fragment target changed in ' + name, () => {
+    const file = 'src/components/research/' + name;
+    const review = contentReorganizationProofs[file];
+    const source = readFileSync(new URL('../../' + file, import.meta.url), 'utf8');
+    const target = ' id="' + anchor + '"';
+    assert.equal(source.split(target).length, 2);
+    const prior = createHash('sha256').update(source.replace(target, '')).digest('hex');
+    assert.equal(prior, review.priorSourceSha256);
+    const proof = { file, sha256: prior };
+    assert.equal(verifySealedProofWithEditorialAnonymization(proof, source, review).historicalObservationInvalidated, true);
+    assert.throws(() => verifySealedProofWithEditorialAnonymization(proof, source + ' ', review), /beyond the reviewed source/);
+  });
+}
+
 test('unchanged historical declarations remain valid', () => {
   assert.deepEqual(verifyAppendOnlyArticleTypography([baseline], [baseline]), { newTokenDeclarations: 0, newFiles: [] });
 });
