@@ -152,10 +152,23 @@ test('all consumers wait for the same successful preflight and bind the frozen s
 
 test('docs skip unused artifacts while full capture retains original baseline, exhaustive typography and evidence retention', () => {
   const workflow = publicCi(), deterministic = job(workflow, 'deterministic');
-  for (const name of ['Seal exact-head static artifact', 'Upload exact-head static artifact', 'Validate built browser discovery contracts']) {
+  for (const name of ['Seal exact-head static artifact', 'Upload exact-head static artifact']) {
     const condition = deterministic.split(`- name: ${name}\n`)[1].match(/if: ([^\n]+)/)[1];
     for (const [total, expected] of [['0', false], ['1', true], ['12', true]]) assert.equal(evaluate(condition, { needs: { plan: { outputs: { browser_total: total } } } }), expected);
   }
+  // Full discovery overlaps the browser matrix in the existing extras lane.
+  // Focused work retains its pre-allocation check; skip runs neither.
+  const discover = 'Validate built browser discovery contracts';
+  const discoveryCondition = deterministic.split(`- name: ${discover}\n`)[1].match(/if: ([^\n]+)/)[1];
+  for (const [mode, expected] of [['skip', false], ['focused', true], ['full', false]]) {
+    assert.equal(evaluate(discoveryCondition, { needs: { plan: { outputs: { mode } } } }), expected);
+  }
+  const extras = job(workflow, 'extras');
+  assert.equal((extras.match(/run: node --test tests\/ci-ui-test-list\.test\.mjs/g) ?? []).length, 1);
+  assert.ok(extras.indexOf('run: node scripts/ci-build-artifact.mjs verify') < extras.indexOf(discover));
+  assert.ok(extras.indexOf(discover) < extras.indexOf('run: node scripts/ci-ui-gate.mjs extras'));
+  assert.doesNotMatch(extras.split(discover)[1].split('\n\n')[0], /if:|continue-on-error/);
+  assert.equal((workflow.match(/run: node --test tests\/ci-ui-test-list\.test\.mjs/g) ?? []).length, 2);
   const full = job(workflow, 'full_browser');
   assert.match(full, /include: \$\{\{ fromJSON\(needs\.plan\.outputs\.matrix_json\) \}\}/);
   assert.match(full, /CLOUD_FIGURE_AUDIT: '1'/);
@@ -180,7 +193,7 @@ test('docs skip unused artifacts while full capture retains original baseline, e
   assert.match(job(workflow, 'extras'), /global-header-visibility\.spec\.ts --project=webkit-desktop/);
   assert.match(job(workflow, 'extras'), /dist\/__qa__\/core-research-visual-signatures\.json/);
   const aggregate = job(workflow, 'cloud-figure-evidence');
-  assert.match(aggregate, /needs: \[plan, deterministic, full_browser\]/);
+  assert.match(aggregate, /needs: \[plan, deterministic, full_browser, extras\]/);
   assert.match(aggregate, /if: always\(\)/);
   assert.equal((aggregate.match(/FIGURE_REQUIRE_BASELINE: '1'/g) ?? []).length, 2);
   assert.equal((aggregate.match(/FIGURE_SHARD_TOTAL:/g) ?? []).length, 2);
@@ -213,11 +226,13 @@ test('actual required gate shell accepts only the complete allocated profile and
 test('actual figure gate shell permits only intentional non-full skips and rejects failed prerequisites', () => {
   const aggregate = job(publicCi(), 'cloud-figure-evidence');
   for (const mode of ['skip', 'focused', 'full']) {
-    const good = { PREFLIGHT_RESULT: 'success', DETERMINISTIC_RESULT: 'success', FIGURE_MODE: mode, SHARD_RESULT: mode === 'full' ? 'success' : 'skipped' };
+    const good = { PREFLIGHT_RESULT: 'success', DETERMINISTIC_RESULT: 'success', FIGURE_MODE: mode, SHARD_RESULT: mode === 'full' ? 'success' : 'skipped', EXTRAS_RESULT: mode === 'full' ? 'success' : 'skipped' };
     assert.equal(runShell(aggregate, good), 0);
     for (const field of ['PREFLIGHT_RESULT', 'DETERMINISTIC_RESULT']) for (const result of ['failure', 'cancelled', 'skipped', ''])
       assert.notEqual(runShell(aggregate, { ...good, [field]: result }), 0);
-    for (const result of ['failure', 'cancelled', '']) assert.notEqual(runShell(aggregate, { ...good, SHARD_RESULT: result }), 0);
+    for (const field of ['SHARD_RESULT', 'EXTRAS_RESULT']) {
+      for (const result of ['success', 'skipped', 'failure', 'cancelled', '']) if (result !== good[field]) assert.notEqual(runShell(aggregate, { ...good, [field]: result }), 0);
+    }
     assert.notEqual(runShell(aggregate, { ...good, SHARD_RESULT: mode === 'full' ? 'skipped' : 'success' }), 0);
   }
   assert.notEqual(runShell(aggregate, { PREFLIGHT_RESULT: 'success', DETERMINISTIC_RESULT: 'success', FIGURE_MODE: '', SHARD_RESULT: 'skipped' }), 0);
@@ -226,15 +241,17 @@ test('actual figure gate shell permits only intentional non-full skips and rejec
 test('typography alias consumes unified evidence once and still fails when planning fails on an applicable PR', () => {
   const alias = job(publicCi(), 'typography_full_webkit_gate');
   assert.match(alias, /name: typography-full-webkit-gate/);
-  assert.match(alias, /needs: \[plan, deterministic, full_browser, cloud-figure-evidence\]/);
+  assert.match(alias, /needs: \[plan, deterministic, full_browser, extras, cloud-figure-evidence\]/);
   assert.equal(evaluate(expression(alias), { github: { head_ref: 'ci/typography' }, needs: { plan: { outputs: {} } } }), true);
   const run = (mode, extra = {}) => runShell(alias, {
     PLAN_RESULT: 'success', DETERMINISTIC_RESULT: 'success', FIGURE_RESULT: 'success',
-    MODE: mode, BROWSER_TOTAL: mode === 'skip' ? '0' : '12', WEBKIT_RESULT: mode === 'skip' ? 'skipped' : 'success', ...extra,
+    MODE: mode, BROWSER_TOTAL: mode === 'skip' ? '0' : '12', WEBKIT_RESULT: mode === 'skip' ? 'skipped' : 'success', EXTRAS_RESULT: mode === 'skip' ? 'skipped' : 'success', ...extra,
   });
   assert.equal(run('skip'), 0); assert.equal(run('full'), 0);
   for (const field of ['PLAN_RESULT', 'DETERMINISTIC_RESULT', 'FIGURE_RESULT']) for (const value of ['failure', 'cancelled', 'skipped', '']) assert.notEqual(run('full', { [field]: value }), 0);
   assert.notEqual(run('full', { WEBKIT_RESULT: 'skipped' }), 0);
+  for (const value of ['failure', 'cancelled', 'skipped', '']) assert.notEqual(run('full', { EXTRAS_RESULT: value }), 0);
+  assert.notEqual(run('skip', { EXTRAS_RESULT: 'success' }), 0);
   assert.notEqual(run('skip', { WEBKIT_RESULT: 'success' }), 0);
   assert.notEqual(run('focused', { BROWSER_TOTAL: '1' }), 0);
   assert.notEqual(run('full', { BROWSER_TOTAL: '' }), 0);

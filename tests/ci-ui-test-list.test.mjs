@@ -250,12 +250,12 @@ test('timed current public and figure matrices retain every importing/helper reg
     return canonicalJsonTests(JSON.parse(readFileSync(output, 'utf8')), { browser });
   };
   for (const [suite, browser, total, receiptName, audit] of [
-    ['test:ui', 'chromium', 8, 'public', false],
-    ['test:ui:all', 'chromium', 4, 'figure', true],
-    ['test:ui:all', 'webkit', 8, 'figure', true],
+    ['test:ui', 'chromium', 8, 'ci-ui-test-timings-20261029-public.json', false],
+    ['test:ui:all', 'chromium', 4, 'ci-ui-test-timings-20261212-figure.json', true],
+    ['test:ui:all', 'webkit', 8, 'ci-ui-test-timings-20261212-figure.json', true],
   ]) {
     const canonical = list(suite, browser, undefined, audit);
-    const receipt = JSON.parse(readFileSync(new URL(`../scripts/ci-ui-test-timings-20261029-${receiptName}.json`, import.meta.url)));
+    const receipt = JSON.parse(readFileSync(new URL(`../scripts/${receiptName}`, import.meta.url)));
     const allocation = timedAssignments(canonical, total, receipt.timings_seconds);
     const actual = [];
     for (const assigned of allocation.assignments) {

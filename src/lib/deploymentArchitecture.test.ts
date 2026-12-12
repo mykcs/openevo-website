@@ -30,10 +30,13 @@ const assertCloudFigureSafety = (source: string) => {
   expect(producer.steps.some((step: { run?: string }) => step.run === 'npm run build')).toBe(true);
   expect(producer.container.image).toBe(job.container.image); // overflow preflight really launches Chromium
   const aggregate = workflow.jobs['cloud-figure-evidence'];
-  expect(aggregate.needs).toEqual(['plan', 'deterministic', 'full_browser']);
+  expect(aggregate.needs).toEqual(['plan', 'deterministic', 'full_browser', 'extras']);
   expect(aggregate.if).toBe('always()');
   expect(aggregate.strategy.matrix.browser).toEqual(['chromium', 'webkit']);
-  expect(aggregate.steps.find((step: { name: string }) => step.name === 'Require every browser shard to succeed').run).toContain('full) test "$SHARD_RESULT" = success');
+  const requireShards = aggregate.steps.find((step: { name: string }) => step.name === 'Require every browser shard to succeed');
+  expect(requireShards.env.EXTRAS_RESULT).toBe('${{ needs.extras.result }}');
+  expect(requireShards.run).toContain('full) test "$SHARD_RESULT" = success; test "$EXTRAS_RESULT" = success');
+  expect(requireShards.run).toContain('skip|focused) test "$SHARD_RESULT" = skipped; test "$EXTRAS_RESULT" = skipped');
   expect(aggregate.permissions).toEqual({ actions: 'read', contents: 'read' });
   const indexStep = aggregate.steps.find((step: { name: string }) => step.name === 'Wait until exact evidence artifact ID is indexed by GitHub Actions');
   const downloadStep = aggregate.steps.find((step: { name: string }) => step.name === 'Download the uploaded artifact for round-trip verification');
@@ -221,6 +224,9 @@ describe('Vercel production deployment architecture', () => {
     const source = readText('../../.github/workflows/public-pr-ci.yml');
     for (const bad of [
       source.replace('  pull_request:', '  pull_request_target:'),
+      source.replace('needs: [plan, deterministic, full_browser, extras]', 'needs: [plan, deterministic, full_browser]'),
+      source.replace('full) test "$SHARD_RESULT" = success; test "$EXTRAS_RESULT" = success', 'full) test "$SHARD_RESULT" = success'),
+      source.replace('skip|focused) test "$SHARD_RESULT" = skipped; test "$EXTRAS_RESULT" = skipped', 'skip|focused) test "$SHARD_RESULT" = skipped'),
       source.replace('  contents: read', '  contents: write'),
       source.replace('      actions: read', '      actions: write'),
       source.replace('Wait until exact evidence artifact ID is indexed by GitHub Actions', 'Artifact visibility check absent'),
