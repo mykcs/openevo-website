@@ -10,6 +10,6 @@ const locale = 'zh' as const;
 <style is:global>
   /* Give both Chinese opening paragraphs the same reading measure. */
   .plain-mission-hub .mission-hero--compact .mission-hero__copy > :is(.mission-hero__lede, .mission-hero__boundary) {
-    max-width: 30em;
+    inline-size: min(100%, 30em);
   }
 </style>

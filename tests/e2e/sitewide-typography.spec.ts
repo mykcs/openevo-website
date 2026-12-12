@@ -925,7 +925,15 @@ function acceptCeiling(m:CeilingMeasure,width:number){
   expect(m.table.viewportWidth).toBeGreaterThan(200);
   expect(m.table.tabIndex).toBe(0);
   expect(m.table.scrollWidth,'complete comparison fits without horizontal drag').toBeLessThanOrEqual(m.table.viewportWidth+2);
-  if(width<=760){expect(m.table.labels).toHaveLength(8);for(const label of m.table.labels){expect(label.expected).not.toBe('');expect(label.label).toBe(label.expected);expect(label.actual).toBe(label.expected);expect(label.size).toBeGreaterThanOrEqual(15);}}
+  expect(m.table.labels).toHaveLength(8);
+  for (const label of m.table.labels) {
+    expect(label.expected).not.toBe('');
+    expect(label.label, 'cell metadata must match its native column').toBe(label.expected);
+    if (m.roles['.ceiling__compare thead th']!.concealedHeader) {
+      expect(label.actual).toBe(label.expected);
+      expect(label.size).toBeGreaterThanOrEqual(15);
+    }
+  }
   for(const fact of ['49.33 / 100','58','128','20,480','19,072','149','89.7 / 100','Ceiling-1.0'])
     expect(m.scientificText,'retain sealed 7B scientific copy').toContain(fact);
 }

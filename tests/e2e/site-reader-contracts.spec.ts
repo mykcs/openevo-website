@@ -56,7 +56,7 @@ for (const theme of ['light','dark'] as const) {
     expect(link.y).toBeGreaterThanOrEqual(boundary.y + boundary.height - 1);
     expect(link.y + link.height).toBeLessThanOrEqual(desktopViewport.height);
     expect(hero.y + hero.height).toBeLessThanOrEqual(desktopViewport.height);
-    const gap = await page.locator('.gds-hero + #recurrence').evaluate(node => parseFloat(getComputedStyle(node).paddingBlockStart));
+    const gap = await page.locator('.gds-page > .gds-hero ~ #recurrence').evaluate(node => parseFloat(getComputedStyle(node).paddingBlockStart));
     expect(gap, 'a full section break separates the derivation').toBeGreaterThanOrEqual(48);
     expect((await chapter.boundingBox())!.y).toBeGreaterThanOrEqual(hero.y + hero.height + gap - 1);
     const titleSize = await intro.locator('h1').evaluate(node => parseFloat(getComputedStyle(node).fontSize));

@@ -77,6 +77,7 @@ for (const width of [desktopViewport.width] as const) {
           width: node.clientWidth,
           fullTable: node.querySelector('table')!.getBoundingClientRect().width,
           headers:[...node.querySelectorAll('thead th')].map(cell=>cell.textContent?.replace(/\s+/g,' ').trim()),
+          concealedHeader: getComputedStyle(node.querySelector('thead')!).position === 'absolute',
           headerSpans:[...node.querySelectorAll<HTMLTableCellElement>('thead th')].map(cell=>[cell.rowSpan,cell.colSpan]),
           labels:[...node.querySelectorAll<HTMLTableCellElement>('tbody td')].map(cell=>({column:cell.cellIndex,expected:cell.dataset.paperLabel??'',actual:getComputedStyle(cell,'::before').content.replace(/^['"]|['"]$/g,''),size:parseFloat(getComputedStyle(cell,'::before').fontSize)})),
         }));
@@ -87,7 +88,14 @@ for (const width of [desktopViewport.width] as const) {
         expect(tableGeometry.headers).toEqual(['模型','旧 256-window Stage 2','Ceiling-1.0',...fields,...fields]);
         expect(tableGeometry.headerSpans).toEqual([[2,1],[1,3],[1,3],...[...fields,...fields].map(()=>[1,1])]);
         const expectedColumns=['模型',...['旧 256-window Stage 2','Ceiling-1.0'].flatMap(group=>fields.map(field=>`${group} · ${field}`))];
-        if(width<=760){expect(tableGeometry.labels.length).toBeGreaterThan(0);for(const label of tableGeometry.labels){expect(label.expected).toBe(expectedColumns[label.column]);expect(label.actual).toBe(expectedColumns[label.column]);expect(label.size).toBeGreaterThanOrEqual(15);}}
+        expect(tableGeometry.labels.length).toBeGreaterThan(0);
+        for (const label of tableGeometry.labels) {
+          expect(label.expected).toBe(expectedColumns[label.column]);
+          if (tableGeometry.concealedHeader) {
+            expect(label.actual).toBe(expectedColumns[label.column]);
+            expect(label.size).toBeGreaterThanOrEqual(15);
+          }
+        }
         expect(await table.locator('tbody tr').count()).toBeGreaterThanOrEqual(2);
         expect(await page.evaluate(() =>
           document.documentElement.scrollWidth - document.documentElement.clientWidth,
