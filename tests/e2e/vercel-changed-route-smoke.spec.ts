@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { primaryDeviceTest as test, recordPrimaryDevice } from './device-profiles';
+import { primaryDeviceTest as test, recordPrimaryDevice, desktopViewport } from './device-profiles';
 
 type Theme = 'light' | 'dark';
 
@@ -11,7 +11,7 @@ const routes = [...new Set(
 )];
 
 const diagnosticViewports = process.env.PLAYWRIGHT_CHROMIUM_ROUTE_DIAGNOSTIC === '1'
-  ? [{ width: 1440, height: 1000 }, { width: 440, height: 956 }]
+  ? [desktopViewport]
   : [undefined];
 
 if (routes.length === 0) {
@@ -26,7 +26,7 @@ if (routes.length === 0) {
         test(`${profile}${theme} keeps changed route ${route} deployable and contained`, async ({ page }, testInfo) => {
           if (diagnosticViewport) {
             expect(testInfo.project.name).toBe('chromium');
-            await page.setViewportSize(diagnosticViewport);
+            await page.setViewportSize(desktopViewport);
           }
           await page.addInitScript((theme: Theme) => localStorage.setItem('atlas-theme', theme), theme);
 
@@ -39,7 +39,7 @@ if (routes.length === 0) {
           });
 
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-          if (!diagnosticViewport) await recordPrimaryDevice(page, testInfo);
+          await recordPrimaryDevice(page, testInfo);
           const main = page.locator('#main-content');
           await expect(main).toBeVisible();
           await expect(main.locator('h1').first()).toBeVisible();

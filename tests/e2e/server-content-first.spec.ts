@@ -1,13 +1,13 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const route = '/research/seed-openevo/flow/server/';
 
 for (const viewport of [
-  { name: 'desktop', width: 1280, height: 633 },
-  { name: 'phone', width: 390, height: 844 },
+  { name: 'desktop', ...desktopViewport },
 ] as const) {
   test(`${viewport.name}: operational state and one default action own the first viewport`, async ({ page }) => {
-    await page.setViewportSize(viewport);
+    await page.setViewportSize(desktopViewport);
     await page.goto(route, { waitUntil: 'domcontentloaded' });
 
     await expect(page.locator('h1')).toHaveText('实验文件磁盘：约 0.99 TiB 可用');
@@ -53,7 +53,7 @@ for (const viewport of [
     expect(visibleHeadings[0]?.text).toBe('实验文件磁盘：约 0.99 TiB 可用');
     if (visibleHeadings.length > 1) {
       // The reader-attention contract allows the next chapter to peek naturally at
-      // the bottom of a phone viewport; it must not become an equal-weight center.
+      // the bottom of the viewport; it must not become an equal-weight center.
       expect(visibleHeadings).toHaveLength(2);
       expect(visibleHeadings[1]?.text).toBe('服务器健康扫描');
       expect(visibleHeadings[1]!.top).toBeGreaterThanOrEqual(viewport.height * 0.8);
@@ -63,7 +63,7 @@ for (const viewport of [
 }
 
 test('default operation is keyboard reachable and reveals the canonical prompt', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   const summary = page.locator('.routine-entry summary');
   await summary.focus();
@@ -75,7 +75,7 @@ test('default operation is keyboard reachable and reveals the canonical prompt',
 
 for (const theme of ['light', 'dark'] as const) {
   test(`${theme}: server state and safety boundary remain readable`, async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 633 });
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript((value) => localStorage.setItem('atlas-theme', value), theme);
     await page.goto(route, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);

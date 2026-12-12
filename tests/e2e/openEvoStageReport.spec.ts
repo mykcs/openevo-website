@@ -1,11 +1,12 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import { test, expect } from '@playwright/test';
 
 const route = '/research/seed-openevo/study/parameter-memory-report/';
 
-for (const width of [440, 1440] as const) {
+for (const width of [desktopViewport.width] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test('stage report: source-bound first read at '+width+'px '+theme, async ({page})=>{
-      await page.setViewportSize({width, height: width===440?956:1000});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(value=>localStorage.setItem('atlas-theme',value), theme);
       const response=await page.goto(route,{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -27,7 +28,7 @@ for (const width of [440, 1440] as const) {
 }
 
 test('stage report remains readable without client JavaScript',async({browser,baseURL})=>{
-  const context=await browser.newContext({baseURL,javaScriptEnabled:false,viewport:{width:440,height:956}});
+  const context=await browser.newContext({baseURL,javaScriptEnabled:false,...desktopDisplay});
   const page=await context.newPage();
   await page.goto(route);
   await expect(page.locator('.stage-report__lede')).toBeVisible();

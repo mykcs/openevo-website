@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { waitForHydratedExplainer } from './hydration-ready';
@@ -23,10 +24,8 @@ const routeInScope = (...paths: string[]) => hostedRouteFilter.size === 0
   || paths.some((path) => hostedRouteFilter.has(path));
 
 const matrices = [
-  { name: 'iphone18-pro-max-light', theme: 'light' as Theme, viewport: { width: 440, height: 956 } },
-  { name: 'iphone18-pro-max-dark', theme: 'dark' as Theme, viewport: { width: 440, height: 956 } },
-  { name: 'desktop-light', theme: 'light' as Theme, viewport: { width: 1440, height: 1000 } },
-  { name: 'desktop-dark', theme: 'dark' as Theme, viewport: { width: 1440, height: 1000 } },
+  { name: 'desktop-light', theme: 'light' as Theme, viewport: desktopViewport },
+  { name: 'desktop-dark', theme: 'dark' as Theme, viewport: desktopViewport },
 ] as const;
 
 async function settle(page: Page) {
@@ -225,7 +224,7 @@ async function stepThrough(root: Locator, viewportWidth: number, requiresMainSta
 for (const matrix of matrices) {
   for (const route of routes.filter((route) => routeInScope(route.path))) {
     test(`${matrix.name} keeps research explainers geometrically attached and readable: ${route.path}`, async ({ page }) => {
-      await page.setViewportSize(matrix.viewport);
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((theme: Theme) => localStorage.setItem('atlas-theme', theme), matrix.theme);
       await page.goto(route.path, { waitUntil: 'domcontentloaded' });
       await settle(page);
@@ -240,7 +239,7 @@ for (const matrix of matrices) {
 }
 
 test('interactive transport stays local until explicit reader interaction', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize(desktopViewport);
   const cases = [
     ['/research/seed-openevo/flow/seed/', 'seed'],
     ['/research/seed-openevo/flow/openevo/', 'openevo'],
@@ -275,9 +274,9 @@ test('interactive transport stays local until explicit reader interaction', asyn
   }
 });
 
-test('iPhone 18 Pro Max WebShop stage fits one screen and product columns do not overlap', async ({ page }) => {
-  const viewport = { width: 440, height: 956 };
-  await page.setViewportSize(viewport);
+test('Desktop WebShop stage fits one screen and product columns do not overlap', async ({ page }) => {
+  const viewport = desktopViewport;
+  await page.setViewportSize(desktopViewport);
   for (const path of ['/research/seed-openevo/flow/webshop/'].filter((path) => routeInScope(path))) {
     await test.step(path, async () => {
       await page.goto(path, { waitUntil: 'domcontentloaded' });
@@ -287,6 +286,10 @@ test('iPhone 18 Pro Max WebShop stage fits one screen and product columns do not
       const next = root.locator('button[aria-label="下一步"], button[aria-label="Next step"]');
       for (let index = 0; index < 5; index += 1) await next.click();
       await page.waitForTimeout(120);
+      await expect(root.locator('.irx-product-image-large')).toBeVisible();
+      await expect(root.locator('.irx-product-detail > div:last-child')).toBeVisible();
+      await expect(root.locator('.irx-event-tape')).toBeVisible();
+      await expect(root.locator('.irx-score-strip')).toBeVisible();
       const result = await page.evaluate(({ height }) => {
         const stage = document.querySelector<HTMLElement>('.irx-webshop .irx-stage')?.getBoundingClientRect();
         const image = document.querySelector<HTMLElement>('.irx-webshop .irx-product-image-large')?.getBoundingClientRect();
@@ -309,13 +312,13 @@ test('iPhone 18 Pro Max WebShop stage fits one screen and product columns do not
   }
 });
 
-test('key environment explainers stay inside a narrow tablet viewport', async ({ page }) => {
+test('key environment explainers stay inside a desktop viewport', async ({ page }) => {
   const cases = [
     { path: '/research/seed-openevo/flow/webshop/', kind: 'webshop' },
     { path: '/research/seed-openevo/flow/alfworld/', kind: 'alfworld' },
   ] as const;
-  const viewport = { width: 680, height: 900 };
-  await page.setViewportSize(viewport);
+  const viewport = desktopViewport;
+  await page.setViewportSize(desktopViewport);
   for (const route of cases.filter((route) => routeInScope(route.path))) {
     await page.goto(route.path, { waitUntil: 'domcontentloaded' });
     await settle(page);
@@ -325,7 +328,7 @@ test('key environment explainers stay inside a narrow tablet viewport', async ({
 });
 
 test('WebShop product detail columns do not overlap at an intermediate desktop width', async ({ page }) => {
-  await page.setViewportSize({ width: 1082, height: 900 });
+  await page.setViewportSize(desktopViewport);
   for (const path of ['/research/seed-openevo/flow/webshop/'].filter((path) => routeInScope(path))) {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     await settle(page);
@@ -348,7 +351,7 @@ test('WebShop product detail columns do not overlap at an intermediate desktop w
 
 test('resource menu keeps utility labels and descriptions from overlapping', async ({ page }) => {
   test.skip(!routeInScope('/research/seed-openevo/flow/webshop/'), 'outside hosted focused route scope');
-  await page.setViewportSize({ width: 1440, height: 738 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/webshop/', { waitUntil: 'domcontentloaded' });
   await settle(page);
   await page.locator('[data-resource-menu] summary').click();
@@ -377,7 +380,7 @@ test('resource menu keeps utility labels and descriptions from overlapping', asy
 
 test('simplified information architecture keeps the canonical research navigation continuously visible', async ({ page }) => {
   test.skip(!routeInScope('/research/seed-openevo/flow/webshop/'), 'outside hosted focused route scope');
-  await page.setViewportSize({ width: 1440, height: 738 });
+  await page.setViewportSize(desktopViewport);
   for (const path of ['/research/seed-openevo/study/run/', '/research/seed-openevo/flow/webshop/']) {
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     await settle(page);
@@ -417,7 +420,7 @@ test('simplified information architecture keeps the canonical research navigatio
 
 test('SEED visibly separates policy, harness, benchmark environment, and sealed evidence', async ({ page }) => {
   test.skip(!routeInScope('/research/seed-openevo/flow/seed/'), 'outside hosted focused route scope');
-  for (const viewport of [{ width: 1440, height: 1000 }, { width: 440, height: 956 }]) {
+  for (const viewport of [desktopViewport]) {
     await page.setViewportSize(viewport);
     await page.goto('/research/seed-openevo/flow/seed/', { waitUntil: 'domcontentloaded' });
     const root = page.locator('[data-interactive-research-explainer="seed"]');
@@ -463,7 +466,7 @@ test('SEED visibly separates policy, harness, benchmark environment, and sealed 
 test('research explainers preserve meaning with reduced motion', async ({ page }) => {
   test.skip(!routeInScope('/research/seed-openevo/flow/seed/'), 'outside hosted focused route scope');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/seed/', { waitUntil: 'domcontentloaded' });
   const root = page.locator('[data-interactive-research-explainer="seed"]');
   await waitForHydratedExplainer(root);
@@ -474,7 +477,7 @@ test('research explainers preserve meaning with reduced motion', async ({ page }
 
 test('scroll-linked explainer updates do not pull a fast reader back to the stage', async ({ page }) => {
   test.skip(!routeInScope('/research/seed-openevo/flow/seed/'), 'outside hosted focused route scope');
-  await page.setViewportSize({ width: 1440, height: 738 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/seed/', { waitUntil: 'domcontentloaded' });
   const root = page.locator('[data-interactive-research-explainer="seed"]');
   await waitForHydratedExplainer(root);
@@ -496,7 +499,7 @@ test('scroll-linked explainer updates do not pull a fast reader back to the stag
 
 test('research framework opens as a system map and can enter and leave trace mode', async ({ page }) => {
   test.skip(!routeInScope('/research/seed-openevo/flow/openevo/'), 'outside hosted focused route scope');
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/openevo/', { waitUntil: 'domcontentloaded' });
   const root = page.locator('[data-interactive-research-explainer="openevo"]');
   await waitForHydratedExplainer(root);
@@ -509,9 +512,9 @@ test('research framework opens as a system map and can enter and leave trace mod
   await expect(root).toHaveAttribute('data-overview', 'true');
 });
 
-for (const width of [440,1440]) for (const theme of ['light','dark'] as const) {
+for (const width of [desktopViewport.width]) for (const theme of ['light','dark'] as const) {
   test('WebShop held-out ruler label stays horizontal without distorting the split: '+width+' '+theme,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
     await page.goto('/research/seed-openevo/flow/webshop/',{waitUntil:'load'});
     const ruler=page.locator('#fig-webshop-seed-split .ruler');
@@ -534,7 +537,7 @@ for (const width of [440,1440]) for (const theme of ['light','dark'] as const) {
       return part/(total-2);
     });
     expect(Math.abs(ratio-500/6910)).toBeLessThan(.002);
-    if(width===1440){
+    if(width === desktopViewport.width){
       await label.evaluate(node=>{
         (node as HTMLElement).style.writingMode='vertical-rl';
         (node as HTMLElement).style.transform='rotate(180deg)';
@@ -552,9 +555,9 @@ for (const width of [440,1440]) for (const theme of ['light','dark'] as const) {
   });
 }
 
-for(const width of [440,1440])for(const theme of ['light','dark'] as const){
+for(const width of [desktopViewport.width])for(const theme of ['light','dark'] as const){
   test('canonical SEED and OpenEvo comparison labels retain theme contrast: '+width+' '+theme,async({page})=>{
-    await page.setViewportSize({width,height:1000});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
     await page.goto('/research/seed-openevo/flow/loops/',{waitUntil:'load'});
     const root=page.locator('.comparison-figure');

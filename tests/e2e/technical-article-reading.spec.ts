@@ -1,3 +1,4 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import { test, expect, type Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { TECHNICAL_ARTICLE_ROUTES, READING_OVERVIEW_ROUTES } from '../../src/data/technicalArticleRoutes';
@@ -39,10 +40,10 @@ async function articleGeometry(page: Page, width: number) {
   }, width);
 }
 
-for (const width of [390, 768, 1440]) {
+for (const width of [desktopViewport.width]) {
   for (const theme of ['light', 'dark'] as const) {
     test('all technical articles: ' + width + 'px ' + theme, async ({ page }) => {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 1024 });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((value) => localStorage.setItem('atlas-theme', value), theme);
       for (const route of readingRoutes) {
         await test.step(route, async () => {
@@ -58,7 +59,7 @@ for (const width of [390, 768, 1440]) {
 }
 
 test('article directory has real labels, valid anchors and no competing rail', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/study/capability-exploration/text-memory/');
   const directory = page.locator('[data-article-outline]');
   await expect(directory).toBeVisible();
@@ -72,7 +73,8 @@ test('article directory has real labels, valid anchors and no competing rail', a
   }
   const target = await links.nth(1).getAttribute('href');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await links.nth(1).click();
+  await links.nth(1).press('Enter');
+  await expect(page.locator('[id=' + JSON.stringify(decodeURIComponent(target!.slice(1))) + ']')).toBeFocused();
   // The 96px scroll margin can round to 97px in WebKit; both values keep the heading below the sticky header.
   await expect.poll(() => page.locator('[id=' + JSON.stringify(decodeURIComponent(target!.slice(1))) + ']').evaluate(node => Math.round(node.getBoundingClientRect().top))).toBeGreaterThanOrEqual(96);
   await expect.poll(() => page.locator('[id=' + JSON.stringify(decodeURIComponent(target!.slice(1))) + ']').evaluate(node => Math.round(node.getBoundingClientRect().top))).toBeLessThanOrEqual(97);
@@ -83,27 +85,27 @@ test('article directory has real labels, valid anchors and no competing rail', a
 });
 
 test('same article gate rejects the old oversized heading', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/study/openevo-methods/');
-  expect(await articleGeometry(page, 1440)).toEqual([]);
+  expect(await articleGeometry(page, desktopViewport.width)).toEqual([]);
   const bad = await page.addStyleTag({ content: '.evo-approved-reader h1 {font-size:64px !important;}' });
-  expect(await articleGeometry(page, 1440)).toContain('old display heading escaped the article owner');
+  expect(await articleGeometry(page, desktopViewport.width)).toContain('old display heading escaped the article owner');
   await bad.evaluate((node) => node.parentNode?.removeChild(node));
-  expect(await articleGeometry(page, 1440)).toEqual([]);
+  expect(await articleGeometry(page, desktopViewport.width)).toEqual([]);
 });
 
 test('same prose gate rejects a one-character-wide explanation', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/study/capability-exploration/text-memory/');
-  expect(await articleGeometry(page, 1440)).toEqual([]);
+  expect(await articleGeometry(page, desktopViewport.width)).toEqual([]);
   const bad = await page.addStyleTag({ content: '.evo-approved-reader .tm-lede {width:20px !important;}' });
-  expect((await articleGeometry(page, 1440)).some(error => error.startsWith('CJK prose column too narrow'))).toBe(true);
+  expect((await articleGeometry(page, desktopViewport.width)).some(error => error.startsWith('CJK prose column too narrow'))).toBe(true);
   await bad.evaluate(node => node.parentNode?.removeChild(node));
-  expect(await articleGeometry(page, 1440)).toEqual([]);
+  expect(await articleGeometry(page, desktopViewport.width)).toEqual([]);
 });
 
 test('article text and native evidence remain readable without JavaScript', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, ...desktopDisplay });
   const page = await context.newPage();
   await page.goto('/research/seed-openevo/study/parameter-memory-results/');
   await expect(page.locator('h1')).toBeVisible();
@@ -112,9 +114,9 @@ test('article text and native evidence remain readable without JavaScript', asyn
   await context.close();
 });
 
-for (const width of [390,768,1440]) {
+for (const width of [desktopViewport.width]) {
   test('chapter numbers stay on the heading left at '+width+'px', async ({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     for (const route of ['/research/seed-openevo/study/capability-exploration/bounded-effective-state-gdr/','/research/seed-openevo/study/capability-exploration/q17-directapply-analysis/','/research/seed-openevo/study/minimax-teacher/','/research/seed-openevo/study/results/benchmark-first/','/research/seed-openevo/study/capability-exploration/archive/','/research/seed-openevo/flow/','/research/seed-openevo/study/capability-exploration/openevo-2-0/exploration/','/research/seed-openevo/study/capability-exploration/sd-lora-history-novelty/']) {
       await page.goto(route);
       const numbers=page.locator('.evo-article__heading-number');
@@ -150,7 +152,7 @@ test('number gate rejects the old small digit above its heading',async({page})=>
 });
 
 test('wide reading entries keep one usable directory and never cover the title',async({page})=>{
-  await page.setViewportSize({width:1440,height:1000});
+  await page.setViewportSize(desktopViewport);
   for(const route of ['/papers/seed/','/research/seed-openevo/study/capability-exploration/','/research/seed-openevo/flow/','/research/seed-openevo/study/results/','/research/seed-openevo/study/capability-exploration/q17-directapply-frontier/']){
     await page.goto(route);
     const outline=page.locator('[data-article-outline]');
@@ -265,9 +267,9 @@ async function developmentPresentationErrors(page: Page) {
   });
 }
 
-for (const width of [390,768,861,1024,1440]) for (const theme of ['light','dark'] as const) {
+for (const width of [desktopViewport.width]) for (const theme of ['light','dark'] as const) {
   test(`development uses shared operational shell at ${width}px ${theme}`,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(t=>localStorage.setItem('atlas-theme',t),theme);
     await page.goto('/development/');
     await expect(page.locator('body')).not.toHaveAttribute('data-technical-article','true');
@@ -278,8 +280,8 @@ for (const width of [390,768,861,1024,1440]) for (const theme of ['light','dark'
   });
 }
 
-for (const width of [861,1440]) test(`same tool role gate rejects a squeezed legacy frame at ${width}px`,async({page})=>{
-  await page.setViewportSize({width,height:900});await page.goto('/development/');
+for (const width of [desktopViewport.width]) test(`same tool role gate rejects a squeezed legacy frame at ${width}px`,async({page})=>{
+  await page.setViewportSize(desktopViewport);await page.goto('/development/');
   expect(await developmentPresentationErrors(page)).toEqual([]);
   const bad=await page.addStyleTag({content:'.development-page {width:620px !important;} .development-flow {grid-template-columns:repeat(6,minmax(0,1fr)) !important;}'});
   const errors=await developmentPresentationErrors(page);
@@ -289,8 +291,8 @@ for (const width of [861,1440]) test(`same tool role gate rejects a squeezed leg
   expect(await developmentPresentationErrors(page)).toEqual([]);
 });
 
-for(const width of [390,1440])test(`operational development remains usable without JavaScript at ${width}px`,async({browser,baseURL})=>{
-  const context=await browser.newContext({baseURL,javaScriptEnabled:false,viewport:{width,height:900}});
+for (const width of [desktopViewport.width])test(`operational development remains usable without JavaScript at ${width}px`,async({browser,baseURL})=>{
+  const context=await browser.newContext({baseURL,javaScriptEnabled:false,...desktopDisplay});
   const page=await context.newPage();await page.goto('/development/');
   expect(await developmentPresentationErrors(page)).toEqual([]);
   await expect(page.locator('h1')).toBeVisible();await expect(page.locator('.development-flow li')).toHaveCount(6);

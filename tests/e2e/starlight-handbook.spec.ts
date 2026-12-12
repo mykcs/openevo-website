@@ -1,3 +1,4 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 async function sharedShell(page: import('@playwright/test').Page) {
@@ -10,9 +11,9 @@ async function sharedShell(page: import('@playwright/test').Page) {
   });
 }
 
-for (const width of [390, 1440]) for (const theme of ['light', 'dark'] as const) {
+for (const width of [desktopViewport.width]) for (const theme of ['light', 'dark'] as const) {
   test('real Starlight handbook routes, native sidebar and search at '+width+'px '+theme,async({page},testInfo)=>{
-    await page.setViewportSize({width,height:width===390?844:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
     await page.goto('/handbook/',{waitUntil:'domcontentloaded'});
     await expect(page.locator('html')).toHaveAttribute('lang','zh');
@@ -35,17 +36,7 @@ for (const width of [390, 1440]) for (const theme of ['light', 'dark'] as const)
     await expect(page.locator('a[href="/handbook/agent-harness/"]').first()).toHaveCount(1);
     await expect(page.locator('a[href="/handbook/openevo-gpu/"]').first()).toHaveCount(1);
     await expect(page.locator('button[data-open-modal]').first()).toBeEnabled();
-    if (width === 390) {
-      const menu = page.locator('button.sl-menu-button');
-      await expect(menu.locator('.open-menu')).toBeVisible();
-      await expect(menu.locator('.close-menu')).not.toBeVisible();
-      await menu.click();
-      await expect(page.locator('#starlight__sidebar')).toBeVisible();
-      await expect(menu.locator('.open-menu')).not.toBeVisible();
-      await expect(menu.locator('.close-menu')).toBeVisible();
-      await menu.click();
-      await expect(page.locator('#starlight__sidebar')).not.toBeVisible();
-    }
+    await expect(page.locator('#starlight__sidebar')).toBeVisible();
     await page.locator('button[data-open-modal]').first().click();
     const search = page.locator('site-search dialog');
     await expect(search).toBeVisible();
@@ -76,8 +67,8 @@ for (const width of [390, 1440]) for (const theme of ['light', 'dark'] as const)
   });
 }
 
-for (const width of [390,1440]) test('handbook content remains readable without JavaScript at '+width+'px',async({browser})=>{
-  const context=await browser.newContext({javaScriptEnabled:false,viewport:{width,height:900}});
+for (const width of [desktopViewport.width]) test('handbook content remains readable without JavaScript at '+width+'px',async({browser})=>{
+  const context=await browser.newContext({javaScriptEnabled:false,...desktopDisplay});
   try {
     const page=await context.newPage();
     for(const [route,title] of [['/handbook/','OpenEVO 技术手册'],['/handbook/agent-harness/','ChatGPT 网页端 Harness'],['/handbook/openevo-gpu/','OpenEVO GPU 调度']] as const){
@@ -103,26 +94,24 @@ test('shared shell rejects the detached handbook header and restores exactly', a
   expect(await sharedShell(page)).toBe(true);
 });
 
-for(const width of [320,390,768,1440]) test('handbook shell theme, navigation and repeated controls at '+width, async({page})=>{
-  await page.setViewportSize({width,height:900});
+for(const width of [desktopViewport.width]) test('handbook shell theme, navigation and repeated controls at '+width, async({page})=>{
+  await page.setViewportSize(desktopViewport);
   await page.goto('/handbook/');
   await page.evaluate(()=>{localStorage.setItem('atlas-theme','light');localStorage.setItem('starlight-theme','dark');});
   await page.reload();
   expect(await sharedShell(page)).toBe(true);
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');
-  if(width<=1080){
-    for(let i=0;i<3;i++){
-      await page.locator('[data-menu-toggle]').click();await expect(page.locator('[data-menu-toggle]')).toHaveAttribute('aria-expanded','true');
-      await page.keyboard.press('Escape');await expect(page.locator('[data-menu-toggle]')).toHaveAttribute('aria-expanded','false');
-    }
-    await page.locator('[data-menu-toggle]').click();await page.locator('[data-theme-toggle-mobile]').click();await page.keyboard.press('Escape');
-  }else await page.locator('[data-theme-toggle]').click();
+  await page.locator('[data-theme-toggle]').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   expect(await page.evaluate(()=>localStorage.getItem('atlas-theme'))).toBe('dark');
   await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-  if(width<800){for(let i=0;i<3;i++){await page.locator('.sl-menu-button').click();await expect(page.locator('#starlight__sidebar')).toBeVisible();await page.locator('.sl-menu-button').click();await expect(page.locator('#starlight__sidebar')).not.toBeVisible();}}
-  if(width<800){await page.locator('.sl-menu-button').click();await page.locator('#starlight__sidebar a[href="/handbook/agent-harness/"]').click();await expect(page).toHaveURL(/\/handbook\/agent-harness\/$/);await page.goBack();}
-  if(width<=1080){await page.locator('[data-menu-toggle]').click();await page.locator('[data-mobile-menu] a[href="/papers/"]').click();await expect(page).toHaveURL(/\/papers\/$/);await page.goBack();}
+  await page.locator('#starlight__sidebar a[href="/handbook/agent-harness/"]').click();
+  await expect(page).toHaveURL(/\/handbook\/agent-harness\/$/);
+  await page.goBack();
+  await page.locator('[data-resource-menu] summary').click();
+  await page.locator('[data-resource-menu] a[href="/papers/"]').click();
+  await expect(page).toHaveURL(/\/papers\/$/);
+  await page.goBack();
   await expect(page.locator('site-search button[data-open-modal]')).toBeEnabled();
   await page.keyboard.press('Control+k');await expect(page.locator('site-search dialog')).toBeVisible();
   await expect(page.locator('dialog[open]')).toHaveCount(1);await page.keyboard.press('Escape');
@@ -153,17 +142,24 @@ test('existing BaseModel development page reaches installed Starlight docs',asyn
   await expect(page.locator('h1')).toHaveText('OpenEVO 技术手册');
 });
 
-for(const route of ['/papers/','/handbook/'])for(const width of [390,768,1080])for(const theme of ['light','dark'])test(`shared menu is opaque over ${route} at ${width} ${theme}`,async({page},testInfo)=>{
-  await page.setViewportSize({width,height:900});
+for(const route of ['/papers/','/handbook/'])for(const width of [desktopViewport.width])for(const theme of ['light','dark'])test(`shared menu is opaque over ${route} at ${width} ${theme}`,async({page},testInfo)=>{
+  await page.setViewportSize(desktopViewport);
   await page.addInitScript(t=>localStorage.setItem('atlas-theme',t),theme);
-  await page.goto(route);await page.locator('[data-menu-toggle]').click();
-  const menu=page.locator('[data-mobile-menu]');await expect(menu).toBeVisible();
-  const opaque=()=>menu.evaluate(node=>{const color=getComputedStyle(node).backgroundColor;return color.startsWith('rgb(')||(/rgba\([^)]*,\s*1\)$/.test(color));});
+  await page.goto(route);await page.locator('[data-resource-menu] summary').click();
+  const menu=page.locator('[data-resource-menu] .resource-menu__panel');await expect(menu).toBeVisible();
+  const opaque=()=>menu.evaluate(node=>{
+    const canvas=document.createElement('canvas');
+    const context=canvas.getContext('2d')!;
+    context.fillStyle=getComputedStyle(node).backgroundColor;
+    context.fillRect(0,0,1,1);
+    return context.getImageData(0,0,1,1).data[3]===255;
+  });
   expect(await opaque()).toBe(true);
   await page.screenshot({path:testInfo.outputPath('opaque-shared-menu.png')});
   const previous=await menu.getAttribute('style');
   await menu.evaluate(node=>node.style.background='transparent');expect(await opaque()).toBe(false);
   await menu.evaluate((node,value)=>{if(value===null)node.removeAttribute('style');else node.setAttribute('style',value);},previous);
   expect(await opaque()).toBe(true);await page.keyboard.press('Escape');
-  await expect(page.locator('[data-menu-toggle]')).toHaveAttribute('aria-expanded','false');
+  await expect(menu).toBeHidden();
+  await expect(page.locator('[data-resource-menu] summary')).toBeFocused();
 });

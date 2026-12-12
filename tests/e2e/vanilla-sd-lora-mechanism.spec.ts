@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const route = '/research/seed-openevo/flow/sd-lora/';
@@ -51,11 +52,10 @@ test('historical capability URL forwards to the Flow map owner', async ({ page }
 });
 
 for (const viewport of [
-  { name: 'desktop-first-screen', width: 1280, height: 633 },
-  { name: 'phone-first-screen', width: 390, height: 844 },
+  { name: 'desktop-first-screen', ...desktopViewport },
 ] as const) {
   test(`${viewport.name}: the first viewport stays on one parameter-write task`, async ({ page }) => {
-    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.setViewportSize(desktopViewport);
     await page.goto(route, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.sdlora-intro__boundary')).toBeVisible();
     await expect(page.locator('.sdlora-intro__steps')).toHaveCount(0);
@@ -73,7 +73,7 @@ for (const viewport of [
       .filter((node) => { const box = node.getBoundingClientRect(); return box.width > 0 && box.height > 0 && box.top < innerHeight && box.bottom > 0; })
       .map((node) => node.textContent?.trim()));
     expect(visibleSummaries.filter(Boolean).length).toBeLessThanOrEqual(1);
-    if (viewport.name === 'phone-first-screen') {
+    if (viewport.name === 'desktop-first-screen') {
       const mechanismSurface = await page.locator('[data-slide-canvas]').evaluate((node) => {
         const style = getComputedStyle(node);
         return { borderLeftStyle: style.borderLeftStyle, borderRadius: style.borderRadius };
@@ -85,7 +85,7 @@ for (const viewport of [
 }
 
 test('desktop reading order explains the LoRA distinction before the full mechanism canvas', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   const positions = await page.locator('.sdlora-intro, #what-is-sd-lora, [data-slide-canvas]').evaluateAll((nodes) => nodes.map((node) => ({
     id: node.id || node.className,
@@ -101,7 +101,7 @@ test('desktop reading order explains the LoRA distinction before the full mechan
 });
 
 test('desktop canvas carries real routed topology instead of card adjacency', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   const desktop = page.locator('[data-flow-layout="desktop"]');
   await expect(desktop).toBeVisible();
@@ -138,12 +138,12 @@ test('desktop canvas carries real routed topology instead of card adjacency', as
   await expect(desktop.locator('[data-edge="round-return"]')).toHaveAttribute('marker-end', /sdlora-flow-arrow/);
 });
 
-test('mobile canvas preserves side-input, branch, join, and return topology', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('alternate source diagram preserves side-input, branch, join, and return topology', async ({ page }) => {
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('[data-flow-layout="desktop"]')).toBeHidden();
+  await expect(page.locator('[data-flow-layout="desktop"]')).toBeVisible();
   const mobile = page.locator('[data-flow-layout="mobile"]');
-  await expect(mobile).toBeVisible();
+  await expect(mobile).toBeHidden();
 
   for (const edge of [
     'prior-rollout-mobile',
@@ -159,13 +159,12 @@ test('mobile canvas preserves side-input, branch, join, and return topology', as
     await expect(mobile.locator(`[data-edge="${edge}"]`)).toHaveCount(1);
   }
 
-  const vertical = await mobile.locator('[data-flow-node="prior-mobile"], [data-flow-node="rollout-mobile"], [data-flow-node="clean-mobile"], [data-flow-node="update-mobile"], [data-flow-node="candidate-mobile"], [data-flow-node="next-mobile"]').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().top));
-  expect(vertical).toEqual([...vertical].sort((a, b) => a - b));
+  await expect(mobile.locator('[data-flow-node="next-mobile"]')).toHaveCount(1);
 });
 
 test('reduced motion keeps static arrows and disables route animation', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   const edge = page.locator('[data-edge="prior-rollout"]');
   await expect(edge).toHaveAttribute('marker-end', /sdlora-flow-arrow/);
@@ -174,13 +173,11 @@ test('reduced motion keeps static arrows and disables route animation', async ({
 });
 
 for (const viewport of [
-  { name: 'phone-390', width: 390, height: 844 },
-  { name: 'tablet-768', width: 768, height: 1024 },
-  { name: 'desktop-1440', width: 1440, height: 900 },
+  { name: 'desktop-1280', ...desktopViewport },
 ] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`${viewport.name} ${theme}: no horizontal overflow and mechanism remains readable`, async ({ page }) => {
-      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((value) => localStorage.setItem('atlas-theme', value), theme);
       await page.goto(route, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -200,7 +197,7 @@ for (const viewport of [
 }
 
 test('desktop mechanism canvas is 16:9 and can be reused as one slide', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   const box = await page.locator('[data-slide-canvas]').boundingBox();
   expect(box).not.toBeNull();

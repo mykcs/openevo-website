@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const route = '/research/seed-openevo/study/capability-exploration/stage2-256-window/?model=3b&teacher=self';
@@ -17,14 +18,12 @@ for (const localeRoute of [route]) { // English runtime is archived; browser cov
 }
 
 for (const c of [
-  { name: 'mobile-light', width: 390, height: 844, theme: 'light' },
-  { name: 'mobile-dark', width: 390, height: 844, theme: 'dark' },
-  { name: 'tablet-light', width: 768, height: 1024, theme: 'light' },
-  { name: 'desktop-dark', width: 1440, height: 1000, theme: 'dark' },
+  { name: 'desktop-light', ...desktopViewport, theme: 'light' },
+  { name: 'desktop-dark', ...desktopViewport, theme: 'dark' },
 ] as const) {
   test(`${c.name} keeps the Stage2 research journey inside the document viewport`, async ({ page }) => {
     await page.addInitScript((theme) => localStorage.setItem('atlas-theme', theme), c.theme);
-    await page.setViewportSize({ width: c.width, height: c.height });
+    await page.setViewportSize(desktopViewport);
     await page.goto(route);
     await expect(page.getByTestId('legacy-stage2-research-journey')).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

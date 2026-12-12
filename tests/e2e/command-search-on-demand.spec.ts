@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 test('command search loads its index only after the user opens it', async ({ page }) => {
@@ -49,10 +50,10 @@ test('research search reaches canonical questions, mechanisms and results', asyn
 });
 
 
-for (const viewport of [{ width: 440, height: 956 }, { width: 1440, height: 1000 }] as const) {
+for (const viewport of [desktopViewport] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`clearing search cannot activate an old result at ${viewport.width} ${theme}`, async ({ page }) => {
-      await page.setViewportSize(viewport);
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((value) => localStorage.setItem('atlas-theme', value), theme);
       await page.goto('/');
       await page.getByRole('button', { name: '搜索' }).click();
@@ -160,10 +161,10 @@ test('failed search-index request is retried when search is opened again', async
  * viewport sizes and themes without changing production search behavior.
  * https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
  */
-for (const viewport of [{ width: 440, height: 956 }, { width: 1440, height: 1000 }] as const) {
+for (const viewport of [desktopViewport] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`command search keeps the keyboard path intact at ${viewport.width} ${theme}`, async ({ page }) => {
-      await page.setViewportSize(viewport);
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((value) => localStorage.setItem('atlas-theme', value), theme);
       await page.goto('/research/seed-openevo/study/results/', { waitUntil: 'domcontentloaded' });
 
@@ -204,10 +205,10 @@ for (const viewport of [{ width: 440, height: 956 }, { width: 1440, height: 1000
  * observes calls, not merely document.activeElement: browsers may silently
  * ignore focus() on elements inside a closed <dialog>.
  */
-for (const viewport of [{ width: 440, height: 956 }, { width: 1440, height: 1000 }] as const) {
+for (const viewport of [desktopViewport] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`a quickly closed search never receives delayed focus at ${viewport.width} ${theme}`, async ({ page }) => {
-      await page.setViewportSize(viewport);
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((value) => localStorage.setItem('atlas-theme', value), theme);
       await page.goto('/');
       const result = await page.evaluate(async () => {

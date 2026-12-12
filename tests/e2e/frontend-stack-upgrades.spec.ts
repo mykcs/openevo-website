@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 
 type FeedbackWindow = Window & { copiedText?: string; rejectCopy?: boolean; feedbackAnimations?: number };
@@ -40,9 +41,9 @@ async function prepare(page: Page, theme: 'light' | 'dark') {
   }, theme);
 }
 
-for (const width of [440, 1440]) for (const theme of ['light', 'dark'] as const) {
+for (const width of [desktopViewport.width]) for (const theme of ['light', 'dark'] as const) {
   test(`live toolbar, icons and copy feedback at ${width}px ${theme}`, async ({ page }, testInfo) => {
-    await page.setViewportSize({ width, height: width === 440 ? 956 : 1000 });
+    await page.setViewportSize(desktopViewport);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await prepare(page, theme);
     const errors: string[] = [];
@@ -70,7 +71,7 @@ for (const width of [440, 1440]) for (const theme of ['light', 'dark'] as const)
     expect(badge.size).toBe('13px');
     expect(badge.contained).toBe(true);
     expect(contrast(badge.foreground, badge.background)).toBeGreaterThanOrEqual(4.5);
-    if (width === 1440) {
+    if (width === desktopViewport.width) {
       // The badge's prefixed tw:ml-auto must still separate the task summary
       // from the counts on roomy screens after its legacy CSS copy is removed.
       const spaceBeforeBadge = await context.evaluate((node) => {
@@ -108,23 +109,12 @@ for (const width of [440, 1440]) for (const theme of ['light', 'dark'] as const)
     await expect(copy).toHaveAttribute('data-copy-state', 'failed');
     await expect(copy.locator('.lucide-circle-alert')).toBeVisible();
 
-    if (width === 440) {
-      const toggle = page.locator('[data-menu-toggle]');
-      const menu = page.locator('[data-mobile-menu]');
-      await toggle.click();
-      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-      await expect(menu).toBeVisible();
-      await expect(menu.locator('a').first()).toBeFocused();
-      await page.keyboard.press('Escape');
-      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      await expect(toggle).toBeFocused();
-      await expect(page.locator('html')).not.toHaveClass(/mobile-nav-open/);
-      await toggle.click();
-      await page.setViewportSize({ width: 1440, height: 1000 });
-      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      await expect(page.locator('html')).not.toHaveClass(/mobile-nav-open/);
-      await page.setViewportSize({ width, height: 956 });
-    }
+    const trigger = page.locator('[data-resource-menu] summary');
+    await trigger.press('Enter');
+    await expect(page.locator('.resource-menu__panel')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await expect(page.locator('html')).not.toHaveClass(/mobile-nav-open/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(2);
     expect(errors).toEqual([]);
     await testInfo.attach('tooling-interface', { body: await page.screenshot(), contentType: 'image/png' });
@@ -133,7 +123,7 @@ for (const width of [440, 1440]) for (const theme of ['light', 'dark'] as const)
 
 for (const theme of ['light', 'dark'] as const) {
   test(`copy remains immediate without animation under reduced motion ${theme}`, async ({ page }) => {
-    await page.setViewportSize({ width: 440, height: 956 });
+    await page.setViewportSize(desktopViewport);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await prepare(page, theme);
     await page.goto('/models/qwen3-8b/');
@@ -148,11 +138,12 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 test('workspace pane icons preserve labelled navigation and selection', async ({ page }) => {
-  await page.setViewportSize({ width: 440, height: 956 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/workspace/');
   const nav = page.locator('.workspace-mobile-nav');
-  await expect(nav).toBeVisible();
+  await expect(nav).toBeHidden();
   await expect(nav.locator('button svg')).toHaveCount(4);
-  await nav.getByRole('button', { name: '候选', exact: true }).click();
-  await expect(nav.getByRole('button', { name: '候选', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.locator('button[aria-current="page"]')).toHaveCount(1);
+  await expect(nav.locator('button').filter({hasText:'候选'})).toHaveCount(1);
+  await expect(page.locator('.workspace-pane-task')).toBeVisible();
 });

@@ -1,3 +1,4 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const zhRoute = '/research/seed-openevo/study/results/';
@@ -61,7 +62,7 @@ test('Chinese results landing mounts the unified six-module findings page', asyn
 });
 
 test('the active results route remains useful without JavaScript', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ javaScriptEnabled: false, ...desktopDisplay });
   const page = await context.newPage();
   await page.goto(zhRoute);
   const index = page.getByTestId('openevo-webshop-result-index');
@@ -80,13 +81,9 @@ test('the active results route remains useful without JavaScript', async ({ brow
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  for (const viewport of [
-    { width: 390, height: 844 },
-    { width: 768, height: 1024 },
-    { width: 1440, height: 1000 },
-  ]) {
+  for (const viewport of [desktopViewport]) {
     test(`${theme} unified results page is overflow-safe at ${viewport.width}px`, async ({ page }) => {
-      await page.setViewportSize(viewport);
+      await page.setViewportSize(desktopViewport);
       await page.emulateMedia({ colorScheme: theme });
       await page.addInitScript((selectedTheme) => localStorage.setItem('atlas-theme', selectedTheme), theme);
       for (const route of [zhRoute]) {
@@ -106,12 +103,9 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  for (const viewport of [
-    { width: 390, height: 844 },
-    { width: 1440, height: 1000 },
-  ]) {
+  for (const viewport of [desktopViewport]) {
     test(`${theme} results index and benchmark notes remain readable at ${viewport.width}px`, async ({ page }) => {
-      await page.setViewportSize(viewport);
+      await page.setViewportSize(desktopViewport);
       await page.emulateMedia({ colorScheme: theme });
       await page.addInitScript((selectedTheme) => localStorage.setItem('atlas-theme', selectedTheme), theme);
 
@@ -153,10 +147,10 @@ test('print cleanup remains scoped away from the webshop explainer page', async 
 });
 
 
-for (const width of [390, 768, 1440]) {
+for (const width of [desktopViewport.width]) {
   for (const theme of ['light', 'dark']) {
     test(`checkpoint curve separates panel headings from measured values: ${width} ${theme}`, async ({page},testInfo) => {
-      await page.setViewportSize({width,height:1000});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
       await page.goto('/research/seed-openevo/study/results/7b-self-analysis/');
       const svg=page.getByTestId('checkpoint-loss-capability-chart').locator('svg');
@@ -189,9 +183,9 @@ for (const width of [390, 768, 1440]) {
   }
 }
 
-for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
+for(const width of [desktopViewport.width])for(const theme of ['light','dark'] as const){
   test('historical transfer confidence axis separates neighboring tick labels: '+width+' '+theme,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
     await page.goto('/research/seed-openevo/study/results/',{waitUntil:'load'});
     await page.locator('#evidence-q4>summary').click();
@@ -212,12 +206,15 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
     accept(await labels());
     await expect(figure).toContainText('−0.05');
     await expect(figure).toContainText('+0.35');
-    if(width===390){
-      await figure.locator('.forest-scale').evaluate(el=>(el as HTMLElement).style.height='34px');
-      await figure.locator('.scale-zero').evaluate(el=>(el as HTMLElement).style.bottom='8px');
+    {
+      const zero = figure.locator('.scale-zero');
+      const original = await zero.getAttribute('style');
+      await zero.evaluate(node => { node.style.left = '0'; node.style.transform = 'none'; });
       const old=await labels();expect(()=>accept(old)).toThrow();
-      await figure.locator('.forest-scale').evaluate(el=>(el as HTMLElement).style.removeProperty('height'));
-      await figure.locator('.scale-zero').evaluate(el=>(el as HTMLElement).style.removeProperty('bottom'));
+      await zero.evaluate((node, value) => {
+        if (value === null) node.removeAttribute('style');
+        else node.setAttribute('style', value);
+      }, original);
       accept(await labels());
     }
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(2);

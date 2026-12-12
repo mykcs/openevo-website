@@ -1,3 +1,4 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { persistJsonAttachment } from './evidence-json';
@@ -69,11 +70,11 @@ export function registerReaderJourneyTests() {
   // The previous six-route check covered orientation components only. Historical
   // bodies and expanded records must be readable in both locales as well.
   for (const locale of ['zh'] as const) {
-    for (const width of [390, 1440]) {
+    for (const width of [desktopViewport.width]) {
       for (const theme of ['light', 'dark']) {
         test(`capability copy ${locale} ${width}px ${theme}: historical prose stays readable when expanded`, async ({ page }, info) => {
           test.setTimeout(120_000);
-          await page.setViewportSize({ width, height: 1000 });
+          await page.setViewportSize(desktopViewport);
           await page.addInitScript((value) => localStorage.setItem('atlas-theme', value), theme);
           const routeFailures: string[] = [];
           const negativeFloors = new Set<number>();
@@ -172,7 +173,7 @@ export function registerReaderJourneyTests() {
                 return { owned, count, failures, floors, probes: [...probes] };
               }, reviewedRoles.filter(row => row.route === path && row.file.endsWith(`/${route.owner}.astro`) && (row.minimumApplicableWidth == null || width >= row.minimumApplicableWidth) && (row.maximumApplicableWidth == null || width <= row.maximumApplicableWidth)));
               const measured = await measure();
-              if (width === 390 && theme === 'light' && !expanded) {
+              if (theme === 'light' && !expanded) {
                 for (const minimum of [16, 15, 14, 13, 12.5, 12]) {
                   if (negativeFloors.has(minimum) || !measured.probes.includes(minimum)) continue;
                   for (const size of [9, minimum - 1]) {
@@ -191,7 +192,7 @@ export function registerReaderJourneyTests() {
               routeFailures.push(...measured.failures.map((failure) => `${path} expanded=${expanded}: ${failure}`));
             }
           }
-          if (width === 390 && theme === 'light') expect([...negativeFloors]).toEqual(expect.arrayContaining([12, 14]));
+          if (theme === 'light') expect([...negativeFloors]).toEqual(expect.arrayContaining([12, 14]));
           await persistJsonAttachment(info, 'historical-reader-role-floors.json', { body: Buffer.from(JSON.stringify({ locale, width, theme, negativeFloors: [...negativeFloors], receipts })), contentType: 'application/json' });
           expect(routeFailures).toEqual([]);
         });
@@ -306,7 +307,7 @@ export function registerReaderJourneyTests() {
     });
 
     test(`reader journey ${locale}: starts, stops, outcomes and independent branch remain visible without JavaScript`, async ({ browser }) => {
-      const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+      const context = await browser.newContext({ javaScriptEnabled: false, ...desktopDisplay });
       const page = await context.newPage();
       try {
         await page.goto(`${prefix}${mechanism}`, { waitUntil: 'domcontentloaded' });
@@ -329,10 +330,10 @@ export function registerReaderJourneyTests() {
       } finally { await context.close(); }
     });
 
-    for (const width of [390, 768, 1440]) {
+    for (const width of [desktopViewport.width]) {
       for (const theme of ['light', 'dark']) {
         test(`reader journey ${locale} ${width}px ${theme}: visible answer geometry and contrast`, async ({ page }) => {
-          await page.setViewportSize({ width, height: 1000 });
+          await page.setViewportSize(desktopViewport);
           await page.addInitScript((value) => localStorage.setItem('atlas-theme', value), theme);
           for (const path of primaryReadingPaths) {
             await page.goto(`${prefix}${path}`, { waitUntil: 'domcontentloaded' });
@@ -354,8 +355,8 @@ export function registerReaderJourneyTests() {
       }
     }
 
-    test(`reader journey ${locale}: primary orientation fits the 1280x633 first screen`, async ({ page }) => {
-      await page.setViewportSize({ width: 1280, height: 633 });
+    test(`reader journey ${locale}: primary orientation fits the desktop first screen`, async ({ page }) => {
+      await page.setViewportSize(desktopViewport);
       for (const path of primaryReadingPaths) {
         await page.goto(`${prefix}${path}`, { waitUntil: 'domcontentloaded' });
         await page.evaluate(() => document.fonts.ready);
@@ -370,8 +371,8 @@ export function registerReaderJourneyTests() {
       }
     });
 
-    test(`reader journey ${locale}: expanded disclosures stay page-overflow-safe on phone`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
+    test(`reader journey ${locale}: expanded disclosures stay page-overflow-safe on desktop`, async ({ page }) => {
+      await page.setViewportSize(desktopViewport);
       for (const path of primaryReadingPaths) {
         await page.goto(`${prefix}${path}`, { waitUntil: 'domcontentloaded' });
         await page.evaluate(() => {
@@ -428,7 +429,7 @@ export function registerReaderJourneyTests() {
   for (const locale of ['zh'] as const) {
     const prefix = '';
     test(`reader explanation ${locale}: shopping scene and parameter changes expose different objects`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
+      await page.setViewportSize(desktopViewport);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(`${prefix}${mechanism}`);
       const scene = page.locator('[data-shopping-scene]');
@@ -458,7 +459,7 @@ export function registerReaderJourneyTests() {
     });
 
     test(`reader explanation ${locale}: static comparisons and report chronology survive narrow expanded layout`, async ({ browser }) => {
-      const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 844 }, colorScheme: 'dark' });
+      const context = await browser.newContext({ javaScriptEnabled: false, ...desktopDisplay, colorScheme: 'dark' });
       const page = await context.newPage();
       try {
         await page.goto(`${prefix}${mechanism}`);

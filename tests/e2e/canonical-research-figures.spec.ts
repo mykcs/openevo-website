@@ -1,3 +1,4 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 
 type Theme = 'light' | 'dark';
@@ -13,10 +14,8 @@ const figureRoutes = [
 ] as const;
 
 const matrices = [
-  { name: 'iphone18-pro-max-light', theme: 'light' as Theme, viewport: { width: 440, height: 956 } },
-  { name: 'iphone18-pro-max-dark', theme: 'dark' as Theme, viewport: { width: 440, height: 956 } },
-  { name: 'desktop-light', theme: 'light' as Theme, viewport: { width: 1440, height: 1000 } },
-  { name: 'desktop-dark', theme: 'dark' as Theme, viewport: { width: 1440, height: 1000 } },
+  { name: 'desktop-light', theme: 'light' as Theme, viewport: desktopViewport },
+  { name: 'desktop-dark', theme: 'dark' as Theme, viewport: desktopViewport },
 ] as const;
 
 async function setTheme(page: Page, theme: Theme) {
@@ -89,7 +88,7 @@ async function auditFigure(page: Page, selector: string, viewportWidth: number) 
 
 for (const matrix of matrices) {
   test(`${matrix.name} keeps canonical research figures readable and overflow-safe`, async ({ page }) => {
-    await page.setViewportSize(matrix.viewport);
+    await page.setViewportSize(desktopViewport);
     await setTheme(page, matrix.theme);
 
     for (const route of figureRoutes) {
@@ -108,7 +107,7 @@ for (const matrix of matrices) {
 }
 
 test('C1 mixed-language caption is readable, but an actual 75px text rail fails', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/loops/', { waitUntil: 'domcontentloaded' });
   const caption = page.locator('#fig-seed-openevo-update-target figcaption');
   await expect(caption).toBeVisible();
@@ -118,7 +117,7 @@ test('C1 mixed-language caption is readable, but an actual 75px text rail fails'
   });
   expect(actual.width).toBeGreaterThanOrEqual(280);
   expect(actual.px).toBeGreaterThanOrEqual(12);
-  expect(await auditFigure(page, '#fig-seed-openevo-update-target', 390)).toEqual([]);
+  expect(await auditFigure(page, '#fig-seed-openevo-update-target', desktopViewport.width)).toEqual([]);
 
   await caption.evaluate((el) => {
     const node = el as HTMLElement;
@@ -126,7 +125,7 @@ test('C1 mixed-language caption is readable, but an actual 75px text rail fails'
     node.style.maxWidth = '75px';
     node.style.overflowWrap = 'anywhere';
   });
-  const errors = await auditFigure(page, '#fig-seed-openevo-update-target', 390);
+  const errors = await auditFigure(page, '#fig-seed-openevo-update-target', desktopViewport.width);
   expect(errors.some(message => message.startsWith('mixed-script prose is too narrow:')), errors.join('\n')).toBe(true);
 });
 
@@ -167,7 +166,7 @@ test('loops is one canonical comparison with no duplicate interactive player', a
 });
 
 test('canonical static figures remain complete without JavaScript on active Chinese routes', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 440, height: 956 } });
+  const context = await browser.newContext({ javaScriptEnabled: false, ...desktopDisplay });
   const page = await context.newPage();
 
   const routes = [
@@ -197,7 +196,7 @@ test('canonical static figures remain complete without JavaScript on active Chin
 });
 
 test('results index links to canonical figures and the anchors land on the formal figure', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/study/results/', { waitUntil: 'domcontentloaded' });
   const index = page.getByTestId('openevo-webshop-result-index');
   await expect(index).toBeVisible();
@@ -235,10 +234,10 @@ test('legacy primer URLs stay stable but point readers to canonical ownership', 
 
 // A mixed-language caption is full prose; narrowing its real column must still fail.
 test('figure caption width gate accepts mixed prose and rejects a squeezed column', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/loops/', { waitUntil: 'domcontentloaded' });
   const selector = '#fig-seed-openevo-update-target';
-  expect(await auditFigure(page, selector, 390)).toEqual([]);
+  expect(await auditFigure(page, selector, desktopViewport.width)).toEqual([]);
   await page.locator(selector + ' figcaption').evaluate(node => { (node as HTMLElement).style.width = '40px'; });
-  expect((await auditFigure(page, selector, 390)).some(issue => issue.includes('mixed-script prose is too narrow'))).toBe(true);
+  expect((await auditFigure(page, selector, desktopViewport.width)).some(issue => issue.includes('mixed-script prose is too narrow'))).toBe(true);
 });

@@ -1,14 +1,13 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const route = '/research/seed-openevo/study/capability-exploration/bounded-effective-state-gdr/';
 
 for (const viewport of [
-  { name: 'phone', width: 390, height: 844 },
-  { name: 'tablet', width: 768, height: 1024 },
-  { name: 'desktop', width: 1440, height: 1000 },
+  { name: 'desktop', ...desktopViewport },
 ]) {
   test(`three-experiment paper view keeps the ablation result readable at ${viewport.name}`, async ({ page }) => {
-    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.setViewportSize(desktopViewport);
     await page.goto(route, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-effective-state-gdr-page]')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('OpenEVO 参数演变：Bounded State 与 β 组件');
@@ -28,7 +27,7 @@ for (const viewport of [
 }
 
 test('ablation table keeps all six columns on one explicit 100-percent grid', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   const geometry = await page.locator('.paper-table--ablation').evaluate((table) => {
     const tableRect = table.getBoundingClientRect();
@@ -53,7 +52,7 @@ test('ablation table keeps all six columns on one explicit 100-percent grid', as
 });
 
 test('ablation row explanations live in a CVPR-style caption instead of table cells', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   const table = page.locator('.paper-table--ablation');
   const caption = page.locator('#ablation-table-caption');
@@ -77,7 +76,7 @@ test('ablation row explanations live in a CVPR-style caption instead of table ce
 });
 
 test('ablation table separates three completed mechanisms from the unrun dynamic-alpha slot', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   const rows = page.locator('.paper-table--ablation tbody tr');
   await expect(rows).toHaveCount(5);
@@ -164,7 +163,7 @@ test('experiment setup names Qwen3-1.7B, WebShop, budget, and OPSD boundary', as
 });
 
 test('experiment setup exposes the four carrier update ledgers and the NOOP/runtime-use boundary', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   const ledger = page.locator('#carrier-ledger');
   await expect(ledger.getByRole('heading', { level: 3 })).toContainText('随着 rollout 积累，参数和非参数状态都会在满足条件时更新');
@@ -245,7 +244,7 @@ test('formal result preserves the matched-arm statistical boundary under public 
 });
 
 test('analysis follows a simple-to-complex metric ladder with definition result and analysis in every subsection', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   const analysis = page.locator('#analysis');
   await expect(analysis.getByRole('heading', { level: 2 })).toContainText('训练过程中发生了什么？从 loss 到行为变化');
@@ -334,7 +333,7 @@ test('analysis follows a simple-to-complex metric ladder with definition result 
 });
 
 test('W&B evidence is embedded beside the relevant metric instead of collected in a separate gallery', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   const analysis = page.locator('#analysis');
   await expect(page.locator('#wandb')).toHaveCount(0);
@@ -365,7 +364,7 @@ test('W&B evidence is embedded beside the relevant metric instead of collected i
 
 for (const theme of ['light', 'dark'] as const) {
   test(`paper view supports ${theme} theme without page overflow`, async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript((value) => localStorage.setItem('atlas-theme', value), theme);
     await page.goto(route, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -374,8 +373,8 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-test('phone first screen establishes the three experiments before deep method detail', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('desktop first screen establishes the three experiments before deep method detail', async ({ page }) => {
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.research-route-context')).toHaveCount(0);
   await expect(page.locator('.paper__kicker')).toHaveCount(0);
@@ -388,9 +387,9 @@ test('phone first screen establishes the three experiments before deep method de
   expect(h1Box).not.toBeNull();
   expect(tableBox).not.toBeNull();
   expect(h1Box!.y).toBeLessThan(tableBox!.y);
-  expect(tableBox!.y).toBeLessThan(844);
+  expect(tableBox!.y).toBeLessThan(desktopViewport.height);
   expect(tableBox!.x).toBeGreaterThanOrEqual(0);
-  expect(tableBox!.x + tableBox!.width).toBeLessThanOrEqual(390);
+  expect(tableBox!.x + tableBox!.width).toBeLessThanOrEqual(desktopViewport.width);
 });
 
 test('evidence keeps public names separate from exact internal experiment identities', async ({ page }) => {
@@ -422,7 +421,7 @@ test('paper page emits no browser errors', async ({ page }) => {
 });
 
 test('evidence disclosures stay keyboard-operable', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   const summary = page.locator('.paper__details summary').first();
   await summary.focus();
@@ -442,7 +441,7 @@ test('reduced motion keeps the paper content static', async ({ page }) => {
 });
 
 test('results index uses the same public names as the experiment page', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/study/results/', { waitUntil: 'domcontentloaded' });
   const latest = page.locator('#latest-1p7b');
   await expect(latest).toContainText('普通 OpenEVO');

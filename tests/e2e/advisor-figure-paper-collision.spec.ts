@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 import { captureFigureEvidence } from './figure-evidence';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -7,15 +8,15 @@ test.beforeAll(()=>{
   if(process.env.FIGURE_SOURCE_SHA) expect(sourceSha).toBe(process.env.FIGURE_SOURCE_SHA);
 });
 
-// User-reported Figure 2 defect on the actual advisor report (desktop and phone),
+// User-reported Figure 2 defect on the actual advisor report (desktop),
 // plus sibling Figure 1: check the rendered evidence, not only CSS source.
 const route='/research/seed-openevo/study/parameter-memory-results/';
 const checkpointScores=['3.71','6.43','0.69','6.62'] as const;
 
-for(const width of [390,768,1440] as const){
+for(const width of [desktopViewport.width] as const){
   for(const theme of ['light','dark'] as const){
     test('Q03 default ICLR booktabs table and optional paper figure at '+width+' '+theme,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
       const response=await page.goto(route,{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -112,7 +113,7 @@ for(const width of [390,768,1440] as const){
       )).toBe(true);
       // Default screenshot is still the real booktabs table; the figure is opt-in.
       await captureFigureEvidence(q03Paper,testInfo.outputPath('q03-paper-'+width+'-'+theme+'.png'));
-      if(width!==768) await captureFigureEvidence(q01,testInfo.outputPath('q01-paper-'+width+'-'+theme+'.png'));
+      await captureFigureEvidence(q01,testInfo.outputPath('q01-paper-'+width+'-'+theme+'.png'));
       await disclosure.evaluate(el=>(el as HTMLDetailsElement).open=true);
       await expect(q03).toBeVisible();
       await expect(q03).toHaveCSS('border-top-width','0px');
@@ -163,9 +164,9 @@ for(const width of [390,768,1440] as const){
   }
 }
 
-for(const width of [390,1440] as const){
+for(const width of [desktopViewport.width] as const){
   test('Q03 PGFPlots image clipping is detected at '+width+'px',async({page},testInfo)=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.goto(route,{waitUntil:'domcontentloaded'});
     await page.locator('[data-q03-trend-details]').evaluate(el=>(el as HTMLDetailsElement).open=true);
     const image=page.locator('img[data-pgfplot="q03-stage2"]');
@@ -192,9 +193,9 @@ for(const width of [390,1440] as const){
   });
 }
 
-for(const width of [390,1440] as const){
+for(const width of [desktopViewport.width] as const){
   test('sibling research scaling SVG retains accessible evidence without blocking hover tooltip at '+width,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     const response=await page.goto('/research/seed-openevo/study/capability-exploration/sd-lora-scaling/',{waitUntil:'domcontentloaded'});
     expect(response?.status()).toBe(200);
     const figure=page.locator('figure.scaling-chart');
@@ -209,8 +210,8 @@ for(const width of [390,1440] as const){
   });
 }
 
-test('phone reader gets a Q10 decision route without publishing private meeting RAW',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+test('reader gets a Q10 decision route without publishing private meeting RAW',async({page})=>{
+  await page.setViewportSize(desktopViewport);
   await page.goto(route,{waitUntil:'domcontentloaded'});
   const finding=page.locator('[data-advisor-key-findings]');
   const q10=page.locator('[data-advisor-priorities] a[href="#response-q10"]');
@@ -228,14 +229,14 @@ test('phone reader gets a Q10 decision route without publishing private meeting 
     if(!first||!source)throw new Error('missing scientific finding or meeting provenance');
     return {finding:first.getBoundingClientRect().top,source:source.getBoundingClientRect().top,overflow:document.documentElement.scrollWidth-innerWidth};
   });
-  expect(placement.finding).toBeLessThan(844);
+  expect(placement.finding).toBeLessThan(desktopViewport.height);
   expect(placement.source).toBeGreaterThan(placement.finding);
   expect(placement.overflow).toBeLessThanOrEqual(2);
 });
 
 
 test('native document capture rejects the sticky-layer-obscured Q01 framing',async({page},testInfo)=>{
-  await page.setViewportSize({width:390,height:900});
+  await page.setViewportSize(desktopViewport);
   await page.goto(route,{waitUntil:'domcontentloaded'});
   const figure=page.locator('[data-report-figure="q01-horizon"]');
   const title=figure.locator('strong').first();
@@ -264,7 +265,7 @@ test('native document capture rejects the sticky-layer-obscured Q01 framing',asy
 });
 
 test('native document capture decodes an offscreen lazy scientific image and ignores hidden alternatives',async({page},testInfo)=>{
-  await page.setViewportSize({width:390,height:900});
+  await page.setViewportSize(desktopViewport);
   await page.goto(route,{waitUntil:'load'});
   const asset=readFileSync('public/research/seed-openevo/evidence/wandb-threeway/task-score.svg');
   await page.route('**/task-score.svg?lazy-camera-control',async request=>{

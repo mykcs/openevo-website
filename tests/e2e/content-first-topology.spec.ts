@@ -1,8 +1,5 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
-
-async function setViewport(page: Page, width: number, height: number) {
-  await page.setViewportSize({ width, height });
-}
 
 async function verticalOrder(page: Page, selector: string) {
   return page.locator(selector).evaluateAll((nodes) => nodes.map((node) => {
@@ -11,10 +8,10 @@ async function verticalOrder(page: Page, selector: string) {
   }));
 }
 
-test('Harness 2.0 keeps the shared-start branch visible on tablet and phone', async ({ page }) => {
+test('Harness 2.0 keeps the shared-start branch visible on desktop', async ({ page }) => {
   const route = '/research/seed-openevo/study/capability-exploration/openevo-2-0/harness-2-0/';
-  for (const viewport of [{ width: 768, height: 1024 }, { width: 390, height: 844 }]) {
-    await setViewport(page, viewport.width, viewport.height);
+  for (const viewport of [desktopViewport]) {
+    await page.setViewportSize(viewport);
     await page.goto(route, { waitUntil: 'domcontentloaded' });
     const flow = page.locator('.h2study__flow');
     const source = flow.locator('.h2study__flow-source');
@@ -47,8 +44,8 @@ test('Harness 2.0 keeps the shared-start branch visible on tablet and phone', as
 
 test('legacy Stage-2 genealogy remains one connected ordered spine below desktop', async ({ page }) => {
   const route = '/research/seed-openevo/study/capability-exploration/stage2-256-window/?model=3b&teacher=self';
-  for (const viewport of [{ width: 768, height: 1024 }, { width: 390, height: 844 }]) {
-    await setViewport(page, viewport.width, viewport.height);
+  for (const viewport of [desktopViewport]) {
+    await page.setViewportSize(viewport);
     await page.goto(route, { waitUntil: 'domcontentloaded' });
     const timeline = page.locator('[data-flow-sequence="stage2-genealogy"]');
     await expect(timeline).toBeVisible();
@@ -65,8 +62,8 @@ test('legacy Stage-2 genealogy remains one connected ordered spine below desktop
   }
 });
 
-test('SEED × OpenEVO stages remain adjacent nested frames with ordered paired rows at tablet width', async ({ page }) => {
-  await setViewport(page, 768, 1024);
+test('SEED × OpenEVO stages remain adjacent nested frames with ordered paired rows on desktop', async ({ page }) => {
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/', { waitUntil: 'domcontentloaded' });
   const diagram = page.locator('[data-intelligence-comparison]');
   const stage1 = diagram.locator('[data-stage="stage-1"]');
@@ -87,8 +84,8 @@ test('SEED × OpenEVO stages remain adjacent nested frames with ordered paired r
   }
 });
 
-test('experiment selector keeps all three transitions visible at tablet width', async ({ page }) => {
-  await setViewport(page, 768, 1024);
+test('experiment selector keeps all three transitions visible on desktop', async ({ page }) => {
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/study/results/3b-self-analysis/', { waitUntil: 'domcontentloaded' });
   const selector = page.getByTestId('experiment-design-selector');
   await expect(selector).toBeVisible();

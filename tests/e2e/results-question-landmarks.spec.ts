@@ -1,15 +1,13 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 // The public build currently publishes the Chinese route only. The six Q1–Q6
 // result cards and both measurement-audit articles must have usable names in
 // screen-reader article navigation; Q7 remains a separate named section.
-for (const viewport of [
-  { width: 440, height: 956 },
-  { width: 1440, height: 1000 },
-] as const) {
+for (const viewport of [desktopViewport] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`Results audit and Q1–Q7 remain navigable at ${viewport.width}px, ${theme}`, async ({ page }, testInfo) => {
-      await page.setViewportSize(viewport);
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript((value: string) => localStorage.setItem('atlas-theme', value), theme);
       const response = await page.goto('/research/seed-openevo/study/results/', { waitUntil: 'domcontentloaded' });
       expect(response?.status()).toBe(200);

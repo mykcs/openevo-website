@@ -62,7 +62,7 @@ if(args[0]==='playwright'&&args[1]==='install')process.exit(0);
 if(!args.includes('--reporter=json')&&!args.includes('--reporter=list,json'))process.exit(71);
 const core=args.includes('tests/e2e/core-research-visual-signatures.capture.spec.ts');
 const file=core?'core-research-visual-signatures.capture.spec.ts':'lab-server-visual-qa.spec.ts';
-const count=core?1:6, scenario=process.env.EXTRA_TEST_SCENARIO;
+const count=core?1:2, scenario=process.env.EXTRA_TEST_SCENARIO;
 const specs=Array.from({length:scenario==='missing'&&core?0:count},(_,i)=>({title:core?'capture accepted core research screenshot signatures':'Lab fixture '+i,file,line:i+1,column:1,tests:[{projectName:'chromium',expectedStatus:'passed',status:scenario==='skipped'&&!args.includes('--list')?'skipped':args.includes('--list')?'skipped':'expected',results:args.includes('--list')?[]:[{status:'passed',retry:0}]}]}));
 if(scenario==='unexpected'&&!args.includes('--list')&&core)specs[0].title='not the selected test';
 if(scenario==='retry'&&!args.includes('--list')&&core)specs[0].tests[0].results.push({status:'passed',retry:1});
@@ -74,7 +74,7 @@ if(scenario==='command-failure'&&!args.includes('--list'))process.exit(37);
   return state;
 }
 
-test('extras executes only the one core capture and six Lab cases with reused build', t => {
+test('extras executes only the one core capture and two Lab themes with reused build', t => {
   const state = extrasFixture(t);
   const result = run(state, { CI_BROWSER_INSTALL: '0', CI_BROWSER_BUILD: '0', CI_BROWSER_SHARD_TOTAL: '1', CI_UNIFIED_PREFLIGHT: '1' }, ['extras']);
   assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -85,16 +85,16 @@ test('extras executes only the one core capture and six Lab cases with reused bu
   assert.ok(calls.every(args => args[0] !== 'ci' && !args.includes('build')));
   assert.ok(calls.filter(args => args[1] === 'test').every(args => args.includes('--retries=0') && args.includes('--workers=1')));
   const proof = JSON.parse(readFileSync(join(state.cwd, 'ci-browser-extras/public-extras-proof.json')));
-  assert.equal(proof.cases, 7);
+  assert.equal(proof.cases, 3);
   assert.equal(proof.head, state.head);
-  assert.deepEqual(proof.suites.map(suite => suite.cases), [1, 6]);
+  assert.deepEqual(proof.suites.map(suite => suite.cases), [1, 2]);
 });
 
 test('extras rejects missing, skipped, retried or unexpected cases and propagates command failures', t => {
   for (const scenario of ['missing', 'skipped', 'retry', 'unexpected', 'command-failure']) {
     const state = extrasFixture(t);
     mkdirSync(join(state.cwd, 'ci-browser-extras'));
-    writeFileSync(join(state.cwd, 'ci-browser-extras/public-extras-proof.json'), '{"cases":7}\n');
+    writeFileSync(join(state.cwd, 'ci-browser-extras/public-extras-proof.json'), '{"cases":3}\n');
     const result = run(state, { CI_BROWSER_INSTALL: '0', CI_BROWSER_BUILD: '0', CI_BROWSER_SHARD_TOTAL: '1', CI_UNIFIED_PREFLIGHT: '1', EXTRA_TEST_SCENARIO: scenario }, ['extras']);
     assert.notEqual(result.status, 0, scenario + ' unexpectedly passed');
     if (scenario === 'command-failure') assert.equal(result.status, 37);

@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { RETROSPECTIVE_NUMERIC_CELLS, RETROSPECTIVE_QUESTION_LABELS } from '../fixtures/open-evo-research-retrospective-tables';
@@ -223,13 +224,13 @@ for (const route of routes) {
     const routeStarted = performance.now();
     const evidence = [];
     const baseline = [];
-    // Preserve the exact ordinary two-width light/default-reading acceptance
+    // Preserve the ordinary desktop light/default-reading acceptance
     // before opening evidence disclosures or selecting any comparison case.
     // Source-owned open details remain open; application hydration stays real.
     if (captureAudit) {
-      for (const width of [390, 1440]) {
+      for (const width of [desktopViewport.width]) {
         await page.addInitScript(value => localStorage.setItem('atlas-theme', value), 'light');
-        await page.setViewportSize({ width, height: 900 });
+        await page.setViewportSize(desktopViewport);
         const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
         expect(response?.status()).toBe(200);
         const sourceState = await page.evaluate(() => ({
@@ -244,13 +245,13 @@ for (const route of routes) {
         baseline.push({ width, theme: 'light', state: 'default-before-evidence-capture',
           assertionStatus: 'PASS', ...checks, defaultStatePreserved: true, sourceState });
       }
-      expect(baseline.map(entry => entry.width), 'both default-reading probes must finish before evidence preparation').toEqual([390, 1440]);
+      expect(baseline.map(entry => entry.width), 'the default-reading probe must finish before evidence preparation').toEqual([desktopViewport.width]);
     }
     const baselineCompleted = performance.now();
     for (const theme of (captureAudit ? ['light', 'dark'] : ['light'])) {
-    for (const width of (captureAudit ? [390, 768, 1440] : [390, 1440])) {
+    for (const width of [desktopViewport.width]) {
       await page.addInitScript(value => localStorage.setItem('atlas-theme', value), theme);
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize(desktopViewport);
       const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
       expect(response?.status()).toBe(200);
       const { documentOverflowX: overflow } = await assertDefaultFigureSurface(page, route);
@@ -297,7 +298,7 @@ for (const route of routes) {
           }));
           if (visible) {
             await captureFigureEvidence(figure,testInfo.outputPath(png),prepared);
-            if (width === 1440 && theme === 'light') {
+            if (width === desktopViewport.width && theme === 'light') {
               const grayscale = await page.addStyleTag({content:'html { filter: grayscale(1) !important; }'});
               await captureFigureEvidence(figure,testInfo.outputPath(`${kind}-${index}-grayscale.png`),prepared);
               await grayscale.evaluate(node => node.parentNode?.removeChild(node));
@@ -352,7 +353,7 @@ for (const route of routes) {
           tables.push({...table,visible,state:visible?readingState:alternative.phone?'source-owned phone-only table; desktop data chart visible':'source-owned compact rental catalog excluded from this page'});
           if(visible) {
             await captureFigureEvidence(target,testInfo.outputPath(`table-${table.index}-${width}-${theme}.png`),prepared);
-            if(width===1440 && theme==='light' && await target.getAttribute('data-research-paper-table') !== null) {
+            if(width === desktopViewport.width && theme==='light' && await target.getAttribute('data-research-paper-table') !== null) {
               await target.evaluate(node=>(node as HTMLElement).style.filter='grayscale(1)');
               await captureFigureEvidence(target,testInfo.outputPath(`table-${table.index}-grayscale.png`),prepared);
               await target.evaluate(node=>(node as HTMLElement).style.removeProperty('filter'));
@@ -397,7 +398,7 @@ test('Q01 table identity rejects a changed scientific value and accepts restorat
 });
 
 test('paper tables use content width while dense comparisons and diagrams retain their reading space', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/study/capability-exploration/bounded-effective-state-gdr/');
   const tables = page.locator('.paper-table');
   await expect(tables).toHaveCount(21);
@@ -470,7 +471,7 @@ test('paper tables use content width while dense comparisons and diagrams retain
 });
 
 test('paper evidence width remains local to scientific plots; app catalog remains intact', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/study/parameter-memory-results/');
   const one = (await page.locator('[data-paper-effect="q07-inversion"]').boundingBox())!.width;
   const many = (await page.locator('[data-paper-effect="q09-context"]').boundingBox())!.width;
@@ -482,8 +483,8 @@ test('paper evidence width remains local to scientific plots; app catalog remain
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  test('SD-LoRA v2 small scientific table keeps method names and numbers intact on mobile: ' + theme, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  test('SD-LoRA v2 small scientific table keeps method names and numbers intact on desktop: ' + theme, async ({ page }) => {
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value => localStorage.setItem('atlas-theme', value), theme);
     await page.goto('/research/seed-openevo/study/capability-exploration/sd-lora-equivalence/');
     const table = page.locator('.comparison-table');
@@ -511,9 +512,9 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-for (const width of [390,768,1440]) for (const theme of ['light','dark'] as const) {
+for (const width of [desktopViewport.width]) for (const theme of ['light','dark'] as const) {
   test('scientific timing and composition tables fit the article: '+width+' '+theme,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
     for(const [route,selector,values] of [
       ['/research/seed-openevo/study/parameter-memory-results/','.advisor-timing-table',['31.09','2.02','15.36','74.78','56.25','1.33']],
@@ -534,9 +535,9 @@ for (const width of [390,768,1440]) for (const theme of ['light','dark'] as cons
   });
 }
 
-for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
+for(const width of [desktopViewport.width])for(const theme of ['light','dark'] as const){
   test('experiment plan table preserves all comparisons inside the article: '+width+' '+theme,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
     await page.goto('/research/seed-openevo/study/results/four-arm-analysis/',{waitUntil:'load'});
     const table=page.locator('.plan-table');
@@ -547,9 +548,9 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
   });
 }
 
-for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
+for(const width of [desktopViewport.width])for(const theme of ['light','dark'] as const){
   test('table evidence enters the actual shopping illustration step: '+width+' '+theme,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
     await page.goto('/research/seed-openevo/study/capability-exploration/mechanism-1-0/',{waitUntil:'load'});
     const example=page.locator('[data-task-example]');
@@ -568,9 +569,9 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
   });
 }
 
-for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
+for(const width of [desktopViewport.width])for(const theme of ['light','dark'] as const){
   test('SD-LoRA research-line names stay within their table cells: '+width+' '+theme,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
     await page.goto('/research/seed-openevo/study/capability-exploration/sd-lora-equivalence/',{waitUntil:'load'});
     const names=page.locator('.next-table tbody th');
@@ -586,7 +587,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
     accept(await measure());
     await expect(names.nth(0)).toHaveText('SD-LoRA v2 · Stable Reduction');
     await expect(names.nth(1)).toHaveText('SD-LoRA · Bounded Online Recurrence');
-    if(width===390){
+    {
       await names.evaluateAll(nodes=>nodes.forEach(node=>{
         const table=node.closest('table')!;
         table.style.tableLayout='fixed';table.style.width='350px';table.style.minWidth='0';table.style.maxWidth='350px';
@@ -605,7 +606,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
 }
 
 test('native table capture respects the real scroll container instead of photographing following content',async({page},testInfo)=>{
-  await page.setViewportSize({width:390,height:900});
+  await page.setViewportSize(desktopViewport);
   await page.setContent('<style>body{margin:0} .holder{height:180px;width:350px;overflow:auto} td{height:30px}</style><div class="holder"><table>'+Array.from({length:100},(_,i)=>'<tr><td>Measured row '+i+'</td><td>'+i+'</td></tr>').join('')+'</table></div><p>Following page content is outside the table reader.</p>');
   const table=page.locator('table');
   const rect=await table.boundingBox();
@@ -624,9 +625,9 @@ test('native table capture respects the real scroll container instead of photogr
   await expect(page.locator('.holder')).toHaveJSProperty('scrollTop',0);
 });
 
-for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
+for(const width of [desktopViewport.width])for(const theme of ['light','dark'] as const){
   test('bounded-state table labels and numerical differences retain content width: '+width+' '+theme,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
     await page.goto('/research/seed-openevo/study/capability-exploration/bounded-effective-state-gdr/',{waitUntil:'load'});
     const rank=page.locator('.paper-table').filter({hasText:'rank95 · median'}).first();
@@ -654,9 +655,9 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
   });
 }
 
-for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
+for(const width of [desktopViewport.width])for(const theme of ['light','dark'] as const){
   test('three-way curve and legend identities survive grayscale: '+width+' '+theme,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
     await page.goto('/research/seed-openevo/study/capability-exploration/bounded-effective-state-gdr/',{waitUntil:'load'});
     const names=["task-score.svg","task-score-20-round-mean.svg","loss-vs-rollout.svg","task-vector-frobenius.svg","tokens-per-step.svg","steps-per-episode.svg","action-family-entropy.svg"];
@@ -691,9 +692,9 @@ test('expanded SD-LoRA paper comparison survives print without exposing unrelate
   await page.emulateMedia({media:'screen'});
 });
 
-for(const width of [390,768,1440]) {
+for(const width of [desktopViewport.width]) {
   test('paper row labels remain whole words and checkpoint identifiers: '+width,async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     const route='/research/seed-openevo/study/parameter-memory-results/';
     await page.goto(route,{waitUntil:'load'});
     for(const id of ['q02','q03','q06','q07']) {

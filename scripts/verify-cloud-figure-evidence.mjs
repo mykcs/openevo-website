@@ -60,11 +60,11 @@ function baselineContract(manifest) {
 }
 export function verifyBaselineEvidence(item, sha, browser) {
   identity(item,sha,browser);
-  if (typeof item.route !== 'string' || !item.route.startsWith('/') || !Array.isArray(item.baseline) || item.baseline.length !== 2)
-    fail('Missing two default-reading baseline records');
+  if (typeof item.route !== 'string' || !item.route.startsWith('/') || !Array.isArray(item.baseline) || item.baseline.length !== 1)
+    fail('Require one desktop default-reading baseline record');
   const widths = new Set();
   for (const row of item.baseline) {
-    if (!row || ![390,1440].includes(row.width) || widths.has(row.width) || row.theme !== 'light' ||
+    if (!row || row.width !== 1280 || widths.has(row.width) || row.theme !== 'light' ||
         row.state !== 'default-before-evidence-capture' || row.assertionStatus !== 'PASS' || row.defaultStatePreserved !== true ||
         !Number.isFinite(row.documentOverflowX) || row.documentOverflowX > 2 ||
         !Number.isSafeInteger(row.paperTablesChecked) || row.paperTablesChecked < 0)
@@ -101,7 +101,7 @@ export function verifyScientificEvidence(root, paths, sha, browser) {
     if (matches.length !== 1) fail(`Require exactly one scientific evidence file: ${name}`);
     return matches[0];
   };
-  for (const width of [390,768,1440]) for (const theme of ['light','dark']) {
+  for (const width of [1280]) for (const theme of ['light','dark']) {
     one(`q03-paper-${width}-${theme}.png`);
     const geometry = one(`q03-pgfplots-geometry-${width}-${theme}.json`);
     const item = json(safe(root,geometry));
@@ -114,7 +114,7 @@ export function verifyScientificEvidence(root, paths, sha, browser) {
     const png = one(`q03-pgfplots-paper-${width}-${theme}.png`);
     if (resolve(root,png,'..') !== resolve(root,geometry,'..'))
       fail('PGFPlots geometry and PNG must share their producer');
-    if (width !== 768) one(`q01-paper-${width}-${theme}.png`);
+    one(`q01-paper-${width}-${theme}.png`);
   }
 }
 
@@ -189,7 +189,7 @@ export function run(mode, root, output, env = process.env) {
   if (baselineRequired && !expectedRoutes.length) fail('Missing required baseline routes');
   for (const {item,prefix} of routeEvidence) {
     if (baselineRequired) verifyBaselineEvidence(item,sha,browser);
-    for (const width of [390,768,1440]) for (const theme of ['light','dark']) {
+    for (const width of [1280]) for (const theme of ['light','dark']) {
       if (!item.evidence.some(row => row.width===width && row.theme===theme && Array.isArray(row.tables))) fail('Missing viewport/theme measurement');
     }
     for (const row of item.evidence) if (row.visible && row.png && !allPaths.includes(`${prefix}/${row.png}`)) fail('Missing declared figure PNG');

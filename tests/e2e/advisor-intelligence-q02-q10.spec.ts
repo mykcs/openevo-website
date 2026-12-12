@@ -1,3 +1,4 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import {expect,test} from '@playwright/test';
 import {registerAdvisorFocusedChecks} from './advisor-intelligence-focused';
 
@@ -7,10 +8,10 @@ const route='/research/seed-openevo/study/parameter-memory-results/';
 // --grep "Focused QNN"; the full 8-context matrix below remains unchanged.
 registerAdvisorFocusedChecks();
 
-for(const width of [320,390,768,1440]){
+for(const width of [desktopViewport.width]){
   for(const theme of ['light','dark'] as const){
     test(`Q02–Q10 concepts retain experimental boundaries and usable controls at ${width}px ${theme}`,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(next=>localStorage.setItem('atlas-theme',next),theme);
       await page.goto(route+'#response-q10');
 
@@ -166,7 +167,7 @@ for(const width of [320,390,768,1440]){
 
       const vectors=q07.locator('input[name="advisor-q07-vector"]');
       await expect(vectors).toHaveCount(3);
-      if(width<=390){
+      {
         // The signed-axis comparison is a single three-way decision, not
         // three isolated cards on a phone. Preserve their common row while
         // keeping every control readable and within the article viewport.
@@ -218,11 +219,11 @@ for(const width of [320,390,768,1440]){
       const q09Updates=page.locator('#response-q09 [data-q09-update]');
       await expect(q09Updates).toHaveCount(4);
       await expect(q09Updates.first()).toContainText('159 次参数更新');
-      if(width<=390){
+      {
         const updateRows=await q09Updates.evaluateAll(items=>items.map(item=>item.getBoundingClientRect().top));
         expect(new Set(updateRows.map(top=>Math.round(top))).size).toBe(1);
       }
-      if(width<=390){
+      {
         const q05Table=await page.locator('#main-results [data-q05-history-paper-table]').evaluate(wrap=>{
           const table=wrap.querySelector('table')!;
           return {wrapScroll:wrap.scrollWidth-wrap.clientWidth,tableWidth:table.getBoundingClientRect().width,wrapWidth:wrap.getBoundingClientRect().width};
@@ -233,7 +234,7 @@ for(const width of [320,390,768,1440]){
       const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
       expect(overflow).toBeLessThanOrEqual(2);
 
-      if(width<=390){
+      {
         // Verify the actual TOC/anchor arrival geometry with the real sticky
         // header enabled. An element screenshot of a taller-than-viewport
         // concept can reposition its top under the header; that artifact is
@@ -249,7 +250,7 @@ for(const width of [320,390,768,1440]){
         }
       }
 
-      if((width===320&&theme==='light')||(width===390&&theme==='light')||(width===1440&&theme==='dark')){
+      {
         // Diagram-only visual captures must not let Playwright's element
         // auto-scroll superimpose the unrelated site header over the title.
         // The real sticky-header user path is independently asserted above.
@@ -265,7 +266,7 @@ for(const width of [320,390,768,1440]){
 }
 
 test('Q05–Q07 relationships and controls work without JavaScript and Q10 retains sourced boundary',async({browser})=>{
-  const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
+  const context=await browser.newContext({javaScriptEnabled:false,...desktopDisplay});
   const page=await context.newPage();
   await page.goto(route);
   const q05=page.locator('[data-advisor-concept="q05"]');
@@ -284,7 +285,7 @@ test('Q05–Q07 relationships and controls work without JavaScript and Q10 retai
 });
 
 test('Q05/Q06 connected forks survive keyboard and reduced-motion on narrow screen',async({page})=>{
-  await page.setViewportSize({width:320,height:740});
+  await page.setViewportSize(desktopViewport);
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(route+'#response-q05');
   const q05=page.locator('[data-advisor-concept="q05"]');

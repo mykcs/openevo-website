@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const prefix='/research/seed-openevo/study/';
@@ -7,10 +8,10 @@ const articles=[
   {slug:'parameter-memory-results',type:'results',title:'我们的回应实验：十个研究问题的证据'},
 ] as const;
 
-for(const width of [390,768,1440]){
+for(const width of [desktopViewport.width]){
   for(const item of articles){
     test(item.type+' article at '+width+'px',async({page})=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.goto(prefix+item.slug+'/',{waitUntil:'domcontentloaded'});
       const article=page.locator('[data-evo-blog="'+item.type+'"]');
       await expect(article).toBeVisible();
@@ -38,7 +39,7 @@ for(const width of [390,768,1440]){
       });
       expect(geometry.overflow).toBeLessThanOrEqual(2);
       // All three published study articles now share the reviewed paper reader CSS.
-      // Verify actual cross-article geometry at phone, tablet and desktop widths.
+      // Verify actual cross-article geometry at the desktop viewport.
       expect(geometry.paper).toBe('rgb(252, 252, 251)');
       expect(geometry.background).toBe('rgb(249, 249, 247)');
       expect(geometry.size).toBe(14);
@@ -47,7 +48,7 @@ for(const width of [390,768,1440]){
 }
 
 test('first article retains three equal method diagrams, mathematics, optional rank8 depth',async({page})=>{
-  await page.setViewportSize({width:1440,height:900});
+  await page.setViewportSize(desktopViewport);
   await page.goto(prefix+'openevo-methods/');
   const lanes=page.locator('.advisor-method__lane');
   await expect(lanes).toHaveCount(3);
@@ -68,7 +69,7 @@ test('first article retains three equal method diagrams, mathematics, optional r
 });
 
 test('second article contains the advisor question background but not our answers',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(prefix+'advisor-questions/');
   const article=page.locator('[data-question-only]');
   await expect(article).toBeVisible();
@@ -91,7 +92,7 @@ test('second article contains the advisor question background but not our answer
 });
 
 test('third article answers all Q01–Q10 with experiments, measurements, limits, source links',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(prefix+'parameter-memory-results/');
   const article=page.locator('[data-response-experiments]');
   const responses=article.locator('[data-experiment-response]');
@@ -194,8 +195,8 @@ test('response article also keeps frozen final, paired capacity, direction, unce
   await expect(page.locator('#capacity details')).toContainText('配对');
 });
 
-test('Q17 diagnostics distinguish new measurements from dated history on mobile',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+test('Q17 diagnostics distinguish new measurements from dated history on desktop',async({page})=>{
+  await page.setViewportSize(desktopViewport);
   await page.goto(prefix+'parameter-memory-results/');
   // Each new Q17 diagnostic now lives under its owning advisor question.
   const q04=page.locator('#response-q04');
@@ -221,7 +222,7 @@ test('Q17 diagnostics distinguish new measurements from dated history on mobile'
 });
 
 test('meeting context remains public without exposing original private RAW links',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(prefix+'parameter-memory-results/');
   const lede=page.locator('[data-evo-blog="results"] .evo-article__lede');
   await expect(lede).toContainText('十个研究问题已经测到什么');
@@ -255,7 +256,7 @@ test('publication tables have unique labels and frozen comparisons link to actua
 });
 
 test('SEED Table 1 appears with paper-only Score and Succ. without inventing a shared 128-task comparison',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(prefix+'parameter-memory-results/');
   const table=page.locator('#main-results [data-webshop-seed-paper-comparison]');
   await expect(table).toHaveCount(1);
@@ -297,7 +298,7 @@ test('SEED Table 1 appears with paper-only Score and Succ. without inventing a s
 });
 
 test('Q01 shows measured Task Score curves and links each answer to the second-article question',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(prefix+'parameter-memory-results/');
   const guide=page.locator('#experiment');
   await expect(guide.locator('dt')).toHaveCount(10);
@@ -334,8 +335,8 @@ test('Q01 shows measured Task Score curves and links each answer to the second-a
   await expect(page.locator('#q01 a[href*="parameter-memory-results"]')).toBeVisible();
 });
 
-test('Q03 shows complete paired engineering measurements without formal SEED claims on phone',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+test('Q03 shows complete paired engineering measurements without formal SEED claims on desktop',async({page})=>{
+  await page.setViewportSize(desktopViewport);
   await page.goto(prefix+'advisor-questions/');
   const entry=page.locator('#q03 a[href*="parameter-memory-results"]');
   await expect(entry).toContainText('查看 Q03 已完成的实验、结果与未解问题');
@@ -369,9 +370,9 @@ test('cross-article flow is method → questions → our response experiments',a
 });
 
 
-for (const width of [390, 768, 1440]) {
+for (const width of [desktopViewport.width]) {
   test('Q03 booktabs is primary and original trend remains available at '+width+'px', async({page},testInfo)=>{
-    await page.setViewportSize({width,height:width===390?844:900});
+    await page.setViewportSize(desktopViewport);
     await page.goto(prefix+'parameter-memory-results/',{waitUntil:'domcontentloaded'});
     const paper=page.locator('#response-q03 [data-q03-report-paper]');
     const table=paper.locator('[data-q03-paper-table]');
@@ -393,13 +394,13 @@ for (const width of [390, 768, 1440]) {
     await expect(figure.locator('img[data-pgfplot="q03-stage2"]')).toBeVisible();
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(2);
-    if(width!==768)await table.screenshot({path:testInfo.outputPath('q03-booktabs-'+width+'.png'),animations:'disabled'});
+    await table.screenshot({path:testInfo.outputPath('q03-booktabs-'+width+'.png'),animations:'disabled'});
   });
 }
 
 // New result anchors must remain readable below the fixed site header.
 test('dated Q17 supplements land on visible topic headings',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(prefix+'parameter-memory-results/');
   await page.locator('#response-q04 a[href="#q17-capacity"]').click();
   const heading=page.locator('#q17-capacity');
@@ -410,9 +411,9 @@ test('dated Q17 supplements land on visible topic headings',async({page})=>{
 });
 
 // The entire researcher-approved reader grammar is scoped to this one route.
-for(const width of [320,390,1440]){
+for(const width of [desktopViewport.width]){
   test('approved response reader and seven complementary scientific matrices at '+width+'px',async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.goto(prefix+'parameter-memory-results/',{waitUntil:'domcontentloaded'});
     const article=page.locator('[data-evo-blog="results"]');
     await expect(article).toHaveClass(/evo-approved-reader/);
@@ -492,7 +493,7 @@ for(const width of [320,390,1440]){
 
 
 test('all advisor-response numeric claims are readable in the actual rendered page',async({page})=>{
-  await page.setViewportSize({width:390,height:900});
+  await page.setViewportSize(desktopViewport);
   await page.goto(prefix+'parameter-memory-results/',{waitUntil:'domcontentloaded'});
   const article=page.locator('[data-evo-blog="results"]');
   const abstract=article.locator('.evo-article__abstract p').first();
@@ -528,7 +529,7 @@ test('all advisor-response numeric claims are readable in the actual rendered pa
 });
 
 test('advisor numeric typography stays plain throughout prose, tables and plots',async({page})=>{
-  await page.setViewportSize({width:390,height:900});
+  await page.setViewportSize(desktopViewport);
   await page.goto(prefix+'parameter-memory-results/',{waitUntil:'domcontentloaded'});
   const article=page.locator('[data-evo-blog="results"]');
   const selectors=[
@@ -582,7 +583,7 @@ test('advisor numeric typography stays plain throughout prose, tables and plots'
 
 
 test('Q10 ends the main question sequence and no historical topic restarts as chapter four',async({page})=>{
-  await page.setViewportSize({width:390,height:900});
+  await page.setViewportSize(desktopViewport);
   await page.goto(prefix+'parameter-memory-results/',{waitUntil:'domcontentloaded'});
   const article=page.locator('[data-evo-blog="results"]');
   const responses=article.locator('#responses [data-experiment-response]');

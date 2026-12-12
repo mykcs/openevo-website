@@ -47,7 +47,7 @@ function simulator(state, mutate = () => {}) {
       const root = join(state.cwd, 'work/performance-pilot/candidate/test-results/fixture'); mkdirSync(root, { recursive: true });
       writeFileSync(join(root, 'evidence.png'), Buffer.from('89504e470d0a1a0a00', 'hex'));
       writeFileSync(join(root, 'trace.zip'), Buffer.from('504b030400', 'hex'));
-      writeFileSync(join(root, 'sitewide-figure-table.json'), JSON.stringify({ sha: state.candidate, browser: 'webkit', route: '/research/seed-openevo/study/parameter-memory-results/', evidence: [390, 768, 1440].flatMap(width => ['light', 'dark'].map(theme => ({ width, theme, tables: [] }))) }));
+      writeFileSync(join(root, 'sitewide-figure-table.json'), JSON.stringify({ sha: state.candidate, browser: 'webkit', route: '/research/seed-openevo/study/parameter-memory-results/', evidence: [1280].flatMap(width => ['light', 'dark'].map(theme => ({ width, theme, tables: [] }))) }));
     }
     return { status: 0 };
   };

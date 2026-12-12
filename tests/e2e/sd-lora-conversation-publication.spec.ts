@@ -1,9 +1,10 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const route = '/research/seed-openevo/study/capability-exploration/sd-lora-history/';
 
 test('SD-LoRA overview publishes the full acceleration distinction without overflow', async ({ page }) => {
-  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+  for (const viewport of [desktopViewport]) {
     await page.setViewportSize(viewport);
     await page.goto(route, { waitUntil: 'domcontentloaded' });
     const context = page.locator('.accel-context');
@@ -18,7 +19,7 @@ test('SD-LoRA overview publishes the full acceleration distinction without overf
 });
 
 test('SD-LoRA overview keeps naming and third-mechanism boundaries visible', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   const context = page.locator('.accel-context');
   await expect(context).toContainText('共享父级改成中性的“SD-LoRA 加速”');

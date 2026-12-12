@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 
 const routes = [
@@ -24,8 +25,8 @@ for (const route of routes) {
   test(`training design is integrated into the flow map on ${route}`, async ({ page }, testInfo) => {
     test.skip(!routeInScope(route), 'outside hosted focused route scope');
 
-    for (const viewport of [{ width: 1440, height: 1000 }, { width: 440, height: 956 }]) {
-      await page.setViewportSize(viewport);
+    for (const viewport of [desktopViewport]) {
+      await page.setViewportSize(desktopViewport);
       await page.goto(route, { waitUntil: 'domcontentloaded' });
 
       const root = page.locator('#training-design');
@@ -53,7 +54,7 @@ for (const route of routes) {
       } else {
         expect(geometry.evoY).toBeGreaterThan(geometry.seedY + 100);
       }
-      if (viewport.width === 1440) {
+      if (viewport.width === desktopViewport.width) {
         await root.locator('.intelligence-showcase').screenshot({
           path: testInfo.outputPath('seed-openevo-original-reference-comparison-desktop.png'),
           animations: 'disabled',
@@ -102,7 +103,7 @@ test('training design stays legible in dark theme and reduced motion', async ({ 
   const route = '/research/seed-openevo/flow/';
   test.skip(!routeInScope(route), 'outside hosted focused route scope');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize(desktopViewport);
   await page.addInitScript(() => localStorage.setItem('atlas-theme', 'dark'));
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

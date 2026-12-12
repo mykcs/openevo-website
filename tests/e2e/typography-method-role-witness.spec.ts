@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Locator } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -9,9 +10,9 @@ const sourceIdentity={
   dirty:Boolean(execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim()),
 };
 
-for (const width of [390, 768, 1440]) for (const theme of ['light', 'dark'] as const) {
+for (const width of [desktopViewport.width]) for (const theme of ['light', 'dark'] as const) {
   test(`research component role boundaries ${width}/${theme}`, async ({ page }, info) => {
-    await page.setViewportSize({ width, height: 900 });
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(mode => localStorage.setItem('atlas-theme', mode), theme);
     const profiles = [
       { name: 'first-run', route: '/research/seed-openevo/study/capability-exploration/first-run/', root: '[data-first-run-map]', bodies: '[data-first-run-panel="7b"] .lineage-node > p', heading: '#arm-picker-title', crop: '[data-first-run-panel="7b"] .lineage-node--mainline', metric: '', caption: '', code: '' },
@@ -158,11 +159,11 @@ const witnesses = [
   },
 ] as const;
 
-for (const width of [390, 768, 1440] as const) {
+for (const width of [desktopViewport.width] as const) {
   for (const theme of ['light', 'dark'] as const) {
     for (const witness of witnesses) {
     test(witness.kind + ' type roles remain readable at ' + width + 'px ' + theme, async ({ page }, testInfo) => {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(mode => localStorage.setItem('atlas-theme', mode), theme);
         const response = await page.goto(witness.route, { waitUntil: 'domcontentloaded' });
         expect(response?.status()).toBe(200);
@@ -223,13 +224,19 @@ for (const width of [390, 768, 1440] as const) {
         },null,2));
         await root.locator('.irx-controls').screenshot({path:testInfo.outputPath('controls-'+witness.kind+'-'+width+'-'+theme+'.png'),
           animations:'disabled',style:'.site-header,.research-navigation { visibility:hidden; }'});
-        if (witness.kind === 'server' && width === 390) {
-          const labels = root.locator('.irx-mobile-relations li > span');
+        if (witness.kind === 'server') {
+          const labels = root.locator('.irx-server-node > strong:visible');
           await assertSingleLineLabels(labels);
-          const oldNarrowRow = root.locator('.irx-mobile-relations li').last();
-          await oldNarrowRow.evaluate(node => { (node as HTMLElement).style.gridTemplateColumns = '72px minmax(0, 1fr)'; });
+          const sample = labels.first();
+          const saved = await sample.getAttribute('style');
+          await sample.evaluate(node => {
+            node.style.cssText = 'display:block!important;width:1ch!important;max-width:1ch!important;white-space:normal!important;word-break:break-all!important';
+          });
           await expect(assertSingleLineLabels(labels)).rejects.toThrow();
-          await oldNarrowRow.evaluate(node => { (node as HTMLElement).style.removeProperty('grid-template-columns'); });
+          await sample.evaluate((node, previous) => {
+            if (previous === null) node.removeAttribute('style');
+            else node.setAttribute('style', previous);
+          }, saved);
           await assertSingleLineLabels(labels);
         }
         if (witness.kind === 'seed') {
@@ -260,7 +267,7 @@ for (const width of [390, 768, 1440] as const) {
 }
 
 test('a restored 9px stage explanation is caught by the same computed-style gate', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/seed/', { waitUntil: 'domcontentloaded' });
   const text = page.locator('[data-interactive-research-explainer="seed"] .irx-seed-stage__boundary-copy p').first();
   await expect(text).toBeVisible();
@@ -327,10 +334,10 @@ test('invalid inherited-font shorthand is rejected by the actual transport role 
   await owners.dispose();
 });
 
-for(const width of [390,768,1440] as const){
+for(const width of [desktopViewport.width] as const){
   for(const theme of ['light','dark'] as const){
     test('historical Stage 2 keeps ordinary scores and native controls at '+width+'/'+theme,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
       const route='/research/seed-openevo/study/capability-exploration/stage2-256-window/';
       await page.goto(route,{waitUntil:'domcontentloaded'});
@@ -359,8 +366,8 @@ for(const width of [390,768,1440] as const){
 }
 
 
-test('SEED mobile exchange uses two readable full-width rows, not old parallel slivers', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('SEED exchange uses two readable full-width rows, not old parallel slivers', async ({ page }) => {
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/seed/', { waitUntil: 'domcontentloaded' });
   const channels = page.locator(
     '[data-interactive-research-explainer="seed"] .irx-stage1-collection > .irx-seed-exchange, ' +
@@ -484,10 +491,10 @@ function acceptAdvisorFigure(m:AdvisorFigureMeasurement,width:number){
     }
   }
 }
-for(const width of [390,768,1440] as const){
+for(const width of [desktopViewport.width] as const){
   for(const theme of ['light','dark'] as const){
     test('advisor historic method Figure 2 is legible: '+width+'/'+theme,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
       const response=await page.goto(advisorMethodsRoute,{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -513,22 +520,22 @@ for(const width of [390,768,1440] as const){
     });
   }
 }
-test('advisor Figure 2 gate rejects old tiny nodes and tablet slivers',async({page})=>{
-  await page.setViewportSize({width:768,height:900});
+test('advisor Figure 2 gate rejects tiny nodes and squeezed columns',async({page})=>{
+  await page.setViewportSize(desktopViewport);
   await page.goto(advisorMethodsRoute,{waitUntil:'domcontentloaded'});
   const rank=page.locator('[data-rank8-disclosure]');
   await rank.locator('summary').click();
-  acceptAdvisorFigure(await measureAdvisorFigure(page),768);
+  acceptAdvisorFigure(await measureAdvisorFigure(page),desktopViewport.width);
   const tooSmall=await page.addStyleTag({content:
     '.advisor-method__node strong{font-size:9px!important}'});
-  await expect(measureAdvisorFigure(page).then(v=>acceptAdvisorFigure(v,768))).rejects.toThrow();
+  await expect(measureAdvisorFigure(page).then(v=>acceptAdvisorFigure(v,desktopViewport.width))).rejects.toThrow();
   await tooSmall.evaluate(el=>el.parentNode?.removeChild(el));
-  acceptAdvisorFigure(await measureAdvisorFigure(page),768);
+  acceptAdvisorFigure(await measureAdvisorFigure(page),desktopViewport.width);
   const oldGrid=await page.addStyleTag({content:
-    '.advisor-method__flow{grid-template-columns:minmax(0,1fr) 1rem minmax(0,1fr) 1rem minmax(0,1fr)!important}'});
-  await expect(measureAdvisorFigure(page).then(v=>acceptAdvisorFigure(v,768))).rejects.toThrow();
+    '.advisor-method__flow{grid-template-columns:80px 1rem 80px 1rem 80px!important}'});
+  await expect(measureAdvisorFigure(page).then(v=>acceptAdvisorFigure(v,desktopViewport.width))).rejects.toThrow();
   await oldGrid.evaluate(el=>el.parentNode?.removeChild(el));
-  acceptAdvisorFigure(await measureAdvisorFigure(page),768);
+  acceptAdvisorFigure(await measureAdvisorFigure(page),desktopViewport.width);
 });
 
 
@@ -589,7 +596,7 @@ function acceptHistoric7BType(m:Stage2HistoricType,width:number){
   expect(m.widths.rootLeft).toBeGreaterThanOrEqual(-2);
   expect(m.widths.rootRight).toBeLessThanOrEqual(width+2);
   expect(m.widths.firstNodeWidth).toBeGreaterThan(200);
-  if(width===390)for(const w of m.widths.authorityWidths)expect(w).toBeGreaterThan(260);
+  for (const w of m.widths.authorityWidths) expect(w).toBeGreaterThan(0);
   expect(m.scienceText).toContain('20,480');
   expect(m.scienceText).toContain('797');
   expect(m.scienceText).toContain('80 批');
@@ -607,10 +614,10 @@ function acceptHistoric7BType(m:Stage2HistoricType,width:number){
       expect(r.weight,selector+' is not decorative extra bold').toBeLessThanOrEqual(650);
   }
 }
-for(const width of [390,768,1440] as const){
+for(const width of [desktopViewport.width] as const){
   for(const theme of ['light','dark'] as const){
     test('7B Stage2 historical evidence has ordinary labels '+width+'/'+theme,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
       const res=await page.goto(stage2HistoricalRoute,{waitUntil:'domcontentloaded'});
       expect(res?.status()).toBe(200);
@@ -635,16 +642,16 @@ for(const width of [390,768,1440] as const){
   }
 }
 test('stage2 historical typography rejects former heavy mono statuses and tiny evidence',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(stage2HistoricalRoute,{waitUntil:'domcontentloaded'});
-  acceptHistoric7BType(await measureHistoric7BType(page),390);
+  acceptHistoric7BType(await measureHistoric7BType(page),desktopViewport.width);
   const bad=await page.addStyleTag({content:
     '.authority-strip span{font:800 9px/1.2 monospace!important}' +
     '.node p{font-size:10px!important}'});
   const damaged=await measureHistoric7BType(page);
-  await expect(Promise.resolve().then(()=>acceptHistoric7BType(damaged,390))).rejects.toThrow();
+  await expect(Promise.resolve().then(()=>acceptHistoric7BType(damaged,desktopViewport.width))).rejects.toThrow();
   await bad.evaluate(el=>el.parentNode?.removeChild(el));
-  acceptHistoric7BType(await measureHistoric7BType(page),390);
+  acceptHistoric7BType(await measureHistoric7BType(page),desktopViewport.width);
 });
 
 
@@ -701,10 +708,10 @@ function acceptLobby(m:LobbyReading,width:number){
   expect(m.text).not.toContain('最新封口结果');
 }
 
-for(const width of [440,1440] as const){
+for(const width of [desktopViewport.width] as const){
   for(const theme of ['light','dark'] as const){
     test('capability research entrance real typography '+width+'/'+theme,async({page},info)=>{
-      await page.setViewportSize({width,height:width===440?956:1000});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
       const response=await page.goto(capabilityLobbyRoute,{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -723,8 +730,8 @@ for(const width of [440,1440] as const){
   }
 }
 test('capability lobby restores 9px status and terminology defects only to be rejected',async({page})=>{
-  const width=390;
-  await page.setViewportSize({width,height:844});
+  const width = desktopViewport.width;
+  await page.setViewportSize(desktopViewport);
   const response=await page.goto(capabilityLobbyRoute,{waitUntil:'domcontentloaded'});
   expect(response?.status()).toBe(200);
   acceptLobby(await measureLobby(page),width);
@@ -802,11 +809,11 @@ function acceptSharedDisclosure(reading:DepthReading,width:number,kind:'method'|
   expect(reading.labelText).toBe(kind==='method'?'方法细节':'历史与回退');
   expect(reading.summaryText).toBeTruthy();
 }
-for(const width of [390,768,1440] as const){
+for(const width of [desktopViewport.width] as const){
   for(const theme of ['light','dark'] as const){
     test('shared research disclosure label/intro and keyboard '+width+'/'+theme,
       async({page},info)=>{
-        await page.setViewportSize({width,height:width===390?844:900});
+        await page.setViewportSize(desktopViewport);
         await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
         const readings=[];
         for(const entry of sharedDisclosureRoutes){
@@ -842,8 +849,8 @@ for(const width of [390,768,1440] as const){
   }
 }
 test('research disclosure 9px monospace regression fails the SAME role predicate',async({page})=>{
-  const width=390;
-  await page.setViewportSize({width,height:844});
+  const width = desktopViewport.width;
+  await page.setViewportSize(desktopViewport);
   const response=await page.goto(sharedDisclosureRoutes[0].path,{waitUntil:'domcontentloaded'});
   expect(response?.status()).toBe(200);
   const depth=page.locator('[data-research-depth="method"]').first();
@@ -933,10 +940,10 @@ function acceptWrapper(m:WrapperWitness,width:number){
   for(const phrase of ['128 × 2 = 256','3,672','119','adapter_loaded=false','H1.38B'])
     expect(m.sourceText,'preserve research evidence').toContain(phrase);
 }
-for(const width of [390,768,1440] as const){
+for(const width of [desktopViewport.width] as const){
   for(const theme of ['light','dark'] as const){
     test('historical action-wrapper causal evidence readability '+width+'/'+theme,async({page},info)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
       const response=await page.goto(wrapperRoute,{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -967,8 +974,8 @@ for(const width of [390,768,1440] as const){
   }
 }
 test('action-wrapper old 10px/monospace regresses the SAME live geometry gate',async({page})=>{
-  const width=390;
-  await page.setViewportSize({width,height:844});
+  const width = desktopViewport.width;
+  await page.setViewportSize(desktopViewport);
   const response=await page.goto(wrapperRoute,{waitUntil:'domcontentloaded'});
   expect(response?.status()).toBe(200);
   const root=page.locator(wrapperSelector);

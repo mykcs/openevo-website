@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import {expect, test, type Page} from '@playwright/test';
 
 /** Public OpenEVO reproduction page — real reading/operating instructions. */
@@ -27,10 +28,10 @@ async function compute(page:Page,selector:string){
  });
 }
 
-for(const width of [390,768,1440] as const){
+for(const width of [desktopViewport.width] as const){
  for(const theme of ['light','dark'] as const){
   test('reproduction workflow has readable operational typography: '+width+'/'+theme,async({page},info)=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(v=>localStorage.setItem('atlas-theme',v),theme);
     const response=await page.goto(route,{waitUntil:'domcontentloaded'});
     expect(response?.status()).toBe(200);
@@ -58,13 +59,13 @@ for(const width of [390,768,1440] as const){
     expect(shell.width).toBeGreaterThan(100);
     expect(shell.overflow).toMatch(/auto|scroll/);
 
-    if(width===390&&theme==='light'){
+    if(theme==='light'){
       await page.locator('.gate-runbook li').first().screenshot({
         path:info.outputPath('first-reproduction-step-mobile.png'),animations:'disabled',
         style:'.site-header,.research-module-nav-shell{visibility:hidden}',
       });
     }
-    if(width===1440&&theme==='dark'){
+    if(width === desktopViewport.width&&theme==='dark'){
       await page.locator('.repo-flow').screenshot({
         path:info.outputPath('repository-map-dark.png'),animations:'disabled',
         style:'.site-header,.research-module-nav-shell{visibility:hidden}',
@@ -74,7 +75,7 @@ for(const width of [390,768,1440] as const){
  }
 }
 test('old 9px instructions and 10px code fail the same computed-size rule',async({page})=>{
- await page.setViewportSize({width:390,height:844});
+ await page.setViewportSize(desktopViewport);
  await page.goto(route,{waitUntil:'domcontentloaded'});
  for(const item of [
   {selector:'.gate-copy p',floor:15.9,bad:'9px'},

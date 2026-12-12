@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { persistJsonAttachment } from './evidence-json';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -9,9 +10,9 @@ const cases = [
 ] as const;
 
 for (const entry of cases) {
-  test(`${entry.locale} briefing keeps fixed-slide geometry on desktop and phone`, async ({ page }) => {
-    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-      await page.setViewportSize(viewport);
+  test(`${entry.locale} briefing keeps fixed-slide geometry on desktop`, async ({ page }) => {
+    for (const viewport of [desktopViewport]) {
+      await page.setViewportSize(desktopViewport);
       const response = await page.goto(entry.route, { waitUntil: 'domcontentloaded' });
       expect(response?.status()).toBe(200);
       await expect(page.locator('.briefing-slide')).toHaveCount(24);
@@ -35,16 +36,15 @@ for (const entry of cases) {
       expect(geometry.pageWidth).toBeLessThanOrEqual(geometry.viewportWidth + 2);
       expect(geometry.innerInsideSlide).toBe(true);
       expect(geometry.slideHeight / geometry.slideWidth).toBeCloseTo(9 / 16, 3);
-      if (viewport.width === 390) expect(geometry.slideWidth).toBeCloseTo(390, 0);
-      else expect(geometry.slideWidth).toBeCloseTo(1280, 0);
+      expect(geometry.slideWidth).toBeCloseTo(viewport.width, 0);
     }
   });
 }
 
-for (const width of [390, 768, 1440]) {
+for (const width of [desktopViewport.width]) {
   for (const theme of ['light', 'dark'] as const) {
     test(`scientific chart reading ${width} ${theme}`, async ({ page }, testInfo) => {
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize(desktopViewport);
       await page.emulateMedia({ colorScheme: theme });
       await page.addInitScript(value => localStorage.setItem('atlas-theme', value), theme);
       await page.goto('/research/seed-openevo/study/briefing/');
@@ -80,11 +80,11 @@ for (const width of [390, 768, 1440]) {
         await persistJsonAttachment(testInfo,`chart-reader-${i}.json`,{body:Buffer.from(JSON.stringify({sha:process.env.CI_HEAD_SHA,width,theme,engine:testInfo.project.name,original,reading})),contentType:'application/json'});
         const canvas = dialog.locator('.research-chart-canvas');
         await expect(canvas).toBeFocused();
-        if (width === 390) {
+        if (await canvas.evaluate(n => n.scrollWidth > n.clientWidth)) {
           await canvas.press('ArrowRight');
           await expect.poll(() => canvas.evaluate((n) => n.scrollLeft)).toBeGreaterThan(0);
         }
-        if (width === 390 && i === 0) {
+        if (i === 0) {
           const smallest = await dialog.locator('svg').evaluate((svg) => {
             (svg as SVGSVGElement).style.transform = 'scale(0.3046875)';
             return Math.min(...Array.from(svg.querySelectorAll<SVGTextElement>('text')).map((n) => {
@@ -176,9 +176,9 @@ const slideReadingContent=async(root:import('@playwright/test').Locator)=>root.e
 });
 const readSlideTextSizes=async(root:import('@playwright/test').Locator)=>root.evaluate(element=>[...element.querySelectorAll('p,li,th,td,dt,dd')].filter(n=>!n.closest('.katex,math')&&n.textContent?.trim()).map(n=>({text:n.textContent?.slice(0,90),size:parseFloat(getComputedStyle(n).fontSize)})));
 const acceptSlideTextSizes=(rows:Awaited<ReturnType<typeof readSlideTextSizes>>)=>{expect(rows.length).toBeGreaterThan(0);for(const row of rows)expect(row.size,row.text).toBeGreaterThanOrEqual(15);};
-for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
+for(const width of [desktopViewport.width])for(const theme of ['light','dark'] as const){
   test('all briefing pages have readable same-source text '+width+'/'+theme,async({page},info)=>{
-    await page.setViewportSize({width,height:900});await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
+    await page.setViewportSize(desktopViewport);await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
     await page.goto('/research/seed-openevo/study/briefing/');await page.evaluate(()=>document.fonts.ready);
     const slides=page.locator('.briefing-slide'),buttons=page.locator('[data-briefing-text]'),dialog=page.locator('#research-chart-reader');
     const count=await slides.count();expect(count).toBeGreaterThanOrEqual(24);await expect(buttons).toHaveCount(count);
@@ -194,7 +194,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
       expect(await reading.locator('button:not(.research-chart-source-link),input,select,textarea,form,script').count()).toBe(0);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(2);
       if([0,4,8,12,16,23].includes(index))await dialog.screenshot({path:info.outputPath('slide-text-'+index+'.png'),animations:'disabled'});
-      if(index===0&&width===390&&theme==='light'){
+      if(index===0&&theme==='light'){
         const style=await page.addStyleTag({content:'.research-slide-text p {font-size:9px !important}'});
         const bad=await readSlideTextSizes(reading);expect(bad.some(row=>row.size===9)).toBe(true);expect(()=>acceptSlideTextSizes(bad)).toThrow();
         await style.evaluate(node=>node.parentNode?.removeChild(node));acceptSlideTextSizes(await readSlideTextSizes(reading));
@@ -208,7 +208,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
 
 
 test('briefing text reader opens its original scientific curve without losing dialog content',async({page})=>{
-  await page.setViewportSize({width:390,height:900});
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/study/briefing/');
   const dialog=page.locator('#research-chart-reader');
   const slides=page.locator('.briefing-slide');

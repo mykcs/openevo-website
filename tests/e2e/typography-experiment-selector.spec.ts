@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 // Focused, independent review of the reusable four-arm experiment selector.
@@ -44,12 +45,12 @@ async function readExplanationRoles(page: import('@playwright/test').Page) {
   return data;
 }
 
-for (const width of [390, 768, 1440] as const) {
+for (const width of [desktopViewport.width] as const) {
   for (const theme of ['light', 'dark'] as const) {
     for (const route of routes) {
       test('four-arm chooser keeps each semantic text role readable: ' +
            width + 'px ' + theme + ' ' + route, async ({ page }, testInfo) => {
-        await page.setViewportSize({ width, height: 900 });
+        await page.setViewportSize(desktopViewport);
         await page.addInitScript(mode => localStorage.setItem('atlas-theme', mode), theme);
         const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
         expect(response?.status()).toBe(200);
@@ -61,7 +62,7 @@ for (const width of [390, 768, 1440] as const) {
           expect(metric.style, role.role).toBe('normal');
           // Explanatory paragraphs need reading measure; a short link may be narrower.
           expect(metric.width, role.role).toBeGreaterThanOrEqual(
-            role.min > 14 ? (width === 390 ? 200 : 130) : 40,
+            role.min > 14 ? 130 : 40,
           );
           expect(metric.localOverflow, role.role).toBeLessThanOrEqual(2);
           if (role.min > 14) {
@@ -90,7 +91,7 @@ for (const width of [390, 768, 1440] as const) {
 }
 
 test('same rendered gate rejects 10px paragraph but accepts short technical brand', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(routes[0], { waitUntil: 'domcontentloaded' });
   const owner = page.locator('[data-testid="experiment-design-selector"]');
   await readExplanationRoles(page);

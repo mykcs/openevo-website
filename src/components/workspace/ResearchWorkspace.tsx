@@ -43,8 +43,21 @@ export function ResearchWorkspace({ locale = 'zh' }: Props) {
     // The native anchor can arrive before the catalog replaces the loading fallback.
     // Honor that explicit entry again when the actual task form is mounted.
     mobileWorkspacePane.set('task');
-    document.querySelector<HTMLElement>('.workspace-pane-task h2')?.focus({ preventScroll: true });
+    const heading = document.querySelector<HTMLElement>('.workspace-pane-task h2');
+    if (!heading) return;
+    heading.focus({ preventScroll: true });
     document.getElementById('workspace-editor')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    // Native fragment scrolling can land behind the sticky header when the
+    // catalog replaces the placeholder. Respect any subsequent focus change.
+    const frame = requestAnimationFrame(() => {
+      if (window.location.hash !== '#workspace-editor' || document.activeElement !== heading) return;
+      const headerBottom = document.querySelector('[data-site-header]')?.getBoundingClientRect().bottom ?? 0;
+      const box = heading.getBoundingClientRect();
+      if (box.top < headerBottom || box.bottom > window.innerHeight) {
+        heading.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
   }, [hydrated, catalog]);
 
   const setPane = (pane: MobileWorkspacePane) => mobileWorkspacePane.set(pane);

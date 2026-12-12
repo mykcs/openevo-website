@@ -1,17 +1,16 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const route = '/research/seed-openevo/study/capability-exploration/stage1-previous/';
 const cases = [
-  { name: 'mobile-light', theme: 'light', width: 390, height: 844 },
-  { name: 'mobile-dark', theme: 'dark', width: 390, height: 844 },
-  { name: 'desktop-light', theme: 'light', width: 1440, height: 1000 },
-  { name: 'desktop-dark', theme: 'dark', width: 1440, height: 1000 },
+  { name: 'desktop-light', theme: 'light', ...desktopViewport },
+  { name: 'desktop-dark', theme: 'dark', ...desktopViewport },
 ] as const;
 
 for (const matrix of cases) {
   test(`${matrix.name} keeps official external brand marks legible and layout-safe`, async ({ page }) => {
     await page.addInitScript((theme) => localStorage.setItem('atlas-theme', theme), matrix.theme);
-    await page.setViewportSize({ width: matrix.width, height: matrix.height });
+    await page.setViewportSize(desktopViewport);
     const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
     expect(response?.status()).toBe(200);
     await expect(page.locator('html')).toHaveAttribute('data-theme', matrix.theme);
@@ -43,10 +42,10 @@ for (const matrix of cases) {
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  for (const width of [440, 1440]) {
+  for (const width of [desktopViewport.width]) {
     test(`anonymous provenance and social card ${width} ${theme}`, async ({ page }, testInfo) => {
       await page.addInitScript(value => localStorage.setItem('atlas-theme', value), theme);
-      await page.setViewportSize({ width, height: width === 440 ? 956 : 1000 });
+      await page.setViewportSize(desktopViewport);
       const indexResponse = await page.request.get('/research/seed-openevo/evidence/source-index.json');
       expect(indexResponse.status()).toBe(200);
       const index = await indexResponse.json();

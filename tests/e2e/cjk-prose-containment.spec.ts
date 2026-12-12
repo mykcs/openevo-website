@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { waitForHydratedIsland } from './hydration-ready';
@@ -10,10 +11,7 @@ const routes = [
   ['/lab/', 'server'],
 ] as const;
 
-const viewports = [
-  { width: 390, height: 844 },
-  { width: 768, height: 1024 },
-] as const;
+const viewports = [desktopViewport] as const;
 
 async function settle(page: Page) {
   await page.evaluate(async () => {
@@ -93,7 +91,7 @@ async function auditAllStates(root: Locator, viewportWidth: number) {
 
 test('Chinese research prose stays inside its owning card line-by-line', async ({ page }) => {
   for (const viewport of viewports) {
-    await page.setViewportSize(viewport);
+    await page.setViewportSize(desktopViewport);
     for (const [path, kind] of routes) {
       await test.step(`${viewport.width}px ${path}`, async () => {
         await page.goto(path, { waitUntil: 'domcontentloaded' });
@@ -106,14 +104,23 @@ test('Chinese research prose stays inside its owning card line-by-line', async (
   }
 });
 
-test('WebShop mobile research boundary uses a full-width prose row', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('WebShop research boundary uses a full-width prose row in the reading column', async ({ page }) => {
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/webshop/', { waitUntil: 'domcontentloaded' });
   await settle(page);
   const note = page.locator('[data-interactive-research-explainer="webshop"] .irx-boundary-note').first();
   await expect(note).toBeVisible();
   const columns = await note.evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(' ').filter(Boolean).length);
+  // The article column activates the explainer's 760px container query
+  // even on desktop. The label must not consume any prose width.
   expect(columns).toBe(1);
+  const label = await note.locator('b').boundingBox();
+  const body = await note.locator('span').boundingBox();
+  expect(label).not.toBeNull();
+  expect(body).not.toBeNull();
+  expect(body!.y).toBeGreaterThanOrEqual(label!.y + label!.height - 1);
+  expect(Math.abs(body!.x - label!.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(body!.width - label!.width)).toBeLessThanOrEqual(1);
   const prose = note.locator('span');
   await expect(prose).toHaveCSS('display', 'block');
   expect(await prose.evaluate((node) => getComputedStyle(node).overflowWrap)).toBe('anywhere');

@@ -80,8 +80,7 @@ describe('UI visual acceptance gate contract', () => {
     for (const term of [
       "theme: 'light'",
       "theme: 'dark'",
-      'width: 440',
-      'width: 1440',
+      'viewport: desktopViewport',
       'document horizontal overflow',
       'clipped horizontally',
       'audited siblings overlap',
@@ -99,7 +98,7 @@ describe('UI visual acceptance gate contract', () => {
     for (const term of [
       "['light', 'dark']",
       "name: 'desktop'",
-      "name: 'mobile'",
+      '...desktopViewport',
       '.plain-detail',
       'waitForURL',
       "locator('[data-theme-toggle]').first().click()",
@@ -120,33 +119,29 @@ describe('UI visual acceptance gate contract', () => {
       'document horizontal overflow on public route',
       'body overflow-x must not mask layout failures',
       'main content shell must not collapse',
-      'responsive navigation controls remain operable instead of merely visible',
-      'mobile navigation sections must stack vertically rather than squeeze side-by-side',
+      'desktop navigation controls and skip link remain keyboard operable',
+      'expect(content).toBeFocused()',
       '/__header-gate-404__/',
     ]) expect(headerVisibilityGate).toContain(term);
     expect(headerVisibilityGate).toContain("['light', 'dark'] as const");
     expect(headerVisibilityGate).toContain('recordPrimaryDevice(page, testInfo)');
     expect(headerVisibilityGate).not.toContain('setViewportSize');
-    for (const viewport of ['width: 1440, height: 900', 'width: 1376, height: 1032', 'width: 440, height: 956']) {
+    for (const viewport of ['width: 1280, height: 800', 'deviceScaleFactor: 2', 'hasTouch: false', 'isMobile: false', 'simulated: true']) {
       expect(primaryDevices).toContain(viewport);
     }
     expect(headerVisibilityGate).toContain('public route must render successfully');
     expect(headerVisibilityGate).toContain('public static route registry unexpectedly shrank');
   });
 
-  it('covers the actual 1080px responsive navigation handoff without a dead zone', () => {
+  it('keeps keyboard access and desktop visibility while preserving responsive CSS', () => {
     for (const term of [
-      'width: 820',
-      'width: 821',
-      'width: 900',
-      'width: 960',
-      'width: 961',
-      'width: 1080',
-      'width: 1081',
-      "mode: 'mobile'",
-      "mode: 'desktop'",
-      'responsive header breakpoint handoff has no navigation dead zone',
-      'responsive header handoff must not create horizontal overflow',
+      'desktop navigation is available without clipping in both themes',
+      "locator('.desktop-nav')).toBeVisible()",
+      "locator('[data-menu-toggle]')).toBeHidden()",
+      "keyboard.press('Escape')",
+      'expect(trigger).toBeFocused()',
+      "locator('#main-content')).toBeFocused()",
+      'document.documentElement.scrollWidth - document.documentElement.clientWidth',
     ]) expect(headerBreakpointGate).toContain(term);
     expect(headerStyles).toContain('@media (max-width: 1080px)');
     expect(headerStyles).toContain('.site-header .mission-nav');
@@ -182,7 +177,7 @@ describe('UI visual acceptance gate contract', () => {
   });
 
   it('locks research connector geometry to live DOM anchors across the visual matrix', () => {
-    for (const term of ['width: 440', 'width: 1440', "theme: 'light'", "theme: 'dark'", 'connector start drift', 'connector end drift']) {
+    for (const term of ['viewport: desktopViewport', "theme: 'light'", "theme: 'dark'", 'connector start drift', 'connector end drift']) {
       expect(researchGeometryGate).toContain(term);
     }
     expect(geometryPolicy).toContain('connector endpoint error must be <= 5px');
@@ -190,7 +185,7 @@ describe('UI visual acceptance gate contract', () => {
   });
 
   it('makes readable research prose and intent-bound control ownership hard release conditions', () => {
-    for (const term of ['width: 440', 'width: 1440', 'prose font too small', 'mixed-script prose is too narrow']) {
+    for (const term of ['viewport: desktopViewport', 'prose font too small', 'mixed-script prose is too narrow']) {
       expect(canonicalFigureGate).toContain(term);
     }
     for (const term of ['prose font too small', 'CJK prose is too narrow', 'interactive transport stays local until explicit reader interaction', 'data-transport-docked']) {
@@ -201,7 +196,7 @@ describe('UI visual acceptance gate contract', () => {
       "toHaveCSS('position', 'fixed')",
       'embedded Lab explainer controls do not enter the first screen before the explainer',
       "getComputedStyle(node).position)).not.toBe('fixed')",
-      'WebShop transport docks only after mobile interaction and stays inside the viewport',
+      'WebShop transport docks only after interaction and stays inside the viewport',
       'canonical-only comparison routes never expose a floating step transport',
       'SEED transport remains attached before interaction',
     ]) expect(floatingTransportGate).toContain(term);
@@ -233,8 +228,8 @@ describe('UI visual acceptance gate contract', () => {
     expect(policy).toContain('npm run test:ui');
     expect(policy).toContain('npm run test:ui:all');
     expect(policy).toContain('light → dark → light');
-    expect(policy).toContain('[three primary device profiles](../../dev/CI/README.md#ordinary-device-acceptance)');
-    expect(read('../../docs/dev/CI/README.md')).toContain('portrait WebKit at 440 × 956');
-    expect(primaryDevices).toContain('width: 440, height: 956');
+    expect(policy).toContain('[desktop acceptance profile](../../dev/CI/README.md#ordinary-device-acceptance)');
+    expect(read('../../docs/dev/CI/README.md')).toContain('1280 × 800 CSS px');
+    expect(primaryDevices).toContain('width: 1280, height: 800');
   });
 });

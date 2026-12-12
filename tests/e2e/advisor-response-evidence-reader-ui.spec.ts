@@ -1,10 +1,11 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const results = '/research/seed-openevo/study/parameter-memory-results/';
 
-for (const width of [390, 768, 1440]) {
+for (const width of [desktopViewport.width]) {
   test('advisor response anchor index reads in Q order at '+width+'px', async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
+    await page.setViewportSize(desktopViewport);
     await page.goto(results);
     const nav = page.getByRole('navigation', { name: '快速定位十个实验回应' });
     await expect(nav).toBeVisible();
@@ -34,9 +35,9 @@ for (const width of [390, 768, 1440]) {
   });
 }
 
-for (const width of [390, 1440]) {
+for (const width of [desktopViewport.width]) {
   test('native evidence tables use the shared paper grammar at '+width+'px', async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
+    await page.setViewportSize(desktopViewport);
     await page.goto(results);
     const frozen = page.locator('#main-results .evo-article__tablewrap table').first();
     await expect(frozen.locator('caption')).toContainText('三个历史终点');

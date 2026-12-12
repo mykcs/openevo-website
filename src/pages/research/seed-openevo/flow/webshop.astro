@@ -103,7 +103,7 @@ const locale = 'zh' as const;
   .webshop-story-nav ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; width: 100%; min-width: 0; margin: 0; padding: 0; list-style: none; }
   .webshop-story-nav a { display: flex; align-items: baseline; gap: .35rem; min-height: 30px; padding: .3rem .4rem; border-radius: var(--radius-control); color: var(--ink); font-size: var(--type-meta); font-family: var(--font-interface); font-weight: var(--type-weight-label); text-decoration: none; }
   .webshop-story-nav a:hover, .webshop-story-nav a:focus-visible { background: var(--surface-muted); outline-offset: 2px; }
-  .webshop-story-nav a span { color: var(--accent-deep); font: var(--type-weight-medium) var(--type-meta)/var(--type-leading-heading) var(--font-interface); }
+  .webshop-story-nav a span { flex: none; white-space: nowrap; color: var(--accent-deep); font: var(--type-weight-medium) var(--type-meta)/var(--type-leading-heading) var(--font-interface); }
   .webshop-story-nav a[aria-current="location"] { background:var(--surface-muted); color:var(--accent-deep); text-decoration:underline; text-underline-offset:3px; }
   .webshop-chapter, .webshop-chapter-intro { scroll-margin-top: calc(var(--site-header-height, 73px) + 116px); }
   .webshop-chapter { margin: 2.7rem 0; padding-top: 1.1rem; border-top: 2px solid var(--line); }

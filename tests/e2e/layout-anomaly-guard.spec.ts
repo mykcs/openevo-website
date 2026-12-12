@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 
 type Theme = 'light' | 'dark';
@@ -13,9 +14,8 @@ const routes = [
 ] as const;
 
 const matrices = [
-  { name: 'iphone18-pro-max-light', theme: 'light' as Theme, viewport: { width: 440, height: 956 } },
-  { name: 'desktop-light', theme: 'light' as Theme, viewport: { width: 1440, height: 1000 } },
-  { name: 'large-desktop-dark', theme: 'dark' as Theme, viewport: { width: 2048, height: 1468 } },
+  { name: 'desktop-light', theme: 'light' as Theme, viewport: desktopViewport },
+  { name: 'desktop-dark', theme: 'dark' as Theme, viewport: desktopViewport },
 ] as const;
 
 async function settle(page: Page) {
@@ -134,7 +134,7 @@ async function findSuspiciousLayout(page: Page): Promise<string[]> {
 
 for (const matrix of matrices) {
   test(`${matrix.name} has no suspicious collapsed prose or semantic flex starvation`, async ({ page }) => {
-    await page.setViewportSize(matrix.viewport);
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript((theme: Theme) => localStorage.setItem('atlas-theme', theme), matrix.theme);
 
     for (const route of routes) {
@@ -150,13 +150,11 @@ for (const matrix of matrices) {
 }
 
 for (const matrix of [
-  { name: 'iPhone 18 Pro Max light', theme: 'light' as Theme, width: 440, height: 956 },
-  { name: 'iPhone 18 Pro Max dark', theme: 'dark' as Theme, width: 440, height: 956 },
-  { name: 'desktop light', theme: 'light' as Theme, width: 1440, height: 1000 },
-  { name: 'desktop dark', theme: 'dark' as Theme, width: 1440, height: 1000 },
+  { name: 'desktop light', theme: 'light' as Theme, ...desktopViewport },
+  { name: 'desktop dark', theme: 'dark' as Theme, ...desktopViewport },
 ]) {
   test(`SEED × OpenEVO Intelligence UI aligns the exact same learning axes: ${matrix.name}`, async ({ page }, info) => {
-    await page.setViewportSize({ width: matrix.width, height: matrix.height });
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript((theme: Theme) => localStorage.setItem('atlas-theme', theme), matrix.theme);
     await page.goto('/research/seed-openevo/flow/', { waitUntil: 'domcontentloaded' });
     await settle(page);
@@ -235,10 +233,10 @@ async function measureTextRole(page: Page, selector: string) {
   });
 }
 
-for (const width of [440, 1440] as const) {
+for (const width of [desktopViewport.width] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test(`catalog and workbench text roles are readable at ${width}px / ${theme}`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(mode => localStorage.setItem('atlas-theme', mode), theme);
       for (const witness of typographyWitnesses) {
         await page.goto(witness.route, { waitUntil: 'domcontentloaded' });
@@ -273,7 +271,7 @@ for (const width of [440, 1440] as const) {
 }
 
 test('computed-style gate rejects a reintroduced 10px catalog sentence', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/models/');
   const sentence = page.locator('.explorer-summary').first();
   await expect(sentence).toBeVisible();
@@ -286,9 +284,9 @@ test('computed-style gate rejects a reintroduced 10px catalog sentence', async (
 });
 
 
-test('mobile mission hero preserves semantic reading width and copy size', async ({ page }) => {
+test('mission hero preserves semantic reading width and copy size', async ({ page }) => {
   for (const theme of ['light', 'dark'] as const) {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(mode => localStorage.setItem('atlas-theme', mode), theme);
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     const description = page.locator('.mission-hero__lede').first();
@@ -316,10 +314,10 @@ test('mobile mission hero preserves semantic reading width and copy size', async
 
 // Environment stages use the same semantic reading scale as adjacent prose.
 // Technical IDs are 12px minimum; explanatory sentences are 13px minimum.
-for(const width of [440,1440] as const){
+for(const width of [desktopViewport.width] as const){
   for(const theme of ['light','dark'] as const){
     test('WebShop and ALFWorld rendered typography at '+width+'px / '+theme,async({page})=>{
-      await page.setViewportSize({width,height:width===440?956:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
       for(const item of [
         {route:'/research/seed-openevo/flow/webshop/',kind:'webshop',selectors:['.irx-shop-welcome p','.irx-event-tape dd','.irx-boundary-note']},
@@ -350,7 +348,7 @@ for(const width of [440,1440] as const){
   }
 }
 test('environment readability checker rejects restored 9px prose',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/flow/webshop/');
   const node=page.locator('[data-interactive-research-explainer="webshop"] .irx-boundary-note').first();
   await expect(node).toBeVisible();

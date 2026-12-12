@@ -1,3 +1,4 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import { persistJsonAttachment } from './evidence-json';
 import { expect, test } from '@playwright/test';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -19,12 +20,12 @@ const allDesignDocuments=(function walk(dir:string):string[]{
 // The first hosted run exceeded 180s for 34-document batches in both engines.
 // Halve each batch, retaining the same population, probes and per-batch budget.
 const designBatchCount = 16;
-for(const width of [440,1440]){
+for(const width of [desktopViewport.width]){
   for(const [batchIndex,documents] of partitionRoundRobin(allDesignDocuments,16).entries()){
     test('every built route consumes the shared design: '+width+'px batch '+(batchIndex+1)+'/'+designBatchCount,async({browser,baseURL},info)=>{
       test.setTimeout(180_000);
       expect(allDesignDocuments.length).toBeGreaterThanOrEqual(260);
-      const context=await browser.newContext({baseURL,javaScriptEnabled:false,viewport:{width,height:width===440?956:1000},colorScheme:'light'});
+      const context=await browser.newContext({baseURL,javaScriptEnabled:false,...desktopDisplay,colorScheme:'light'});
       const receipts:Array<Record<string,unknown>>=[];
       const failures:Array<{route:string;reason:string}>=[];
       const completedRoutes:string[]=[];
@@ -244,7 +245,7 @@ test('clipped native chart toggle measures its visible label, never the hidden i
 });
 
 test('fluid list rhythm keeps real shared bounds without accepting disconnected viewport spacing',async({page})=>{
-  await page.setViewportSize({width:1440,height:1000});
+  await page.setViewportSize(desktopViewport);
   await page.setContent(`<style>
     :root{--font-interface:serif;--type-leading-body:1.7;--space-relative:1rem}
     body{font-family:var(--font-interface);line-height:var(--type-leading-body)}
@@ -279,10 +280,10 @@ const routes=[
   '/research/seed-openevo/study/capability-exploration/gated-delta-sd-lora/',
 ] as const;
 
-for(const width of [440,1440] as const) {
+for(const width of [desktopViewport.width] as const) {
   for(const route of routes) {
     test('shared type roles remain legible: '+route+' at '+width,async({page},info)=>{
-      await page.setViewportSize({width,height:width===440?956:1000});
+      await page.setViewportSize(desktopViewport);
       const response=await page.goto(route,{waitUntil:'domcontentloaded'});
       expect(response?.status(),route).toBe(200);
       const reader=await page.evaluate(()=>{
@@ -350,7 +351,7 @@ const knownUnreadableProse=[
 
 for(const item of knownUnreadableProse) {
   test('a known 8–11px research-prose family becomes actually legible: '+item.route,async({page})=>{
-    await page.setViewportSize({width:1280,height:900});
+    await page.setViewportSize(desktopViewport);
     const res=await page.goto(item.route,{waitUntil:'domcontentloaded'});
     expect(res?.status()).toBe(200);
     const paragraphs=page.locator(item.selector);
@@ -365,9 +366,9 @@ for(const item of knownUnreadableProse) {
   });
 }
 
-for(const width of [390,1280] as const){
+for(const width of [desktopViewport.width] as const){
   test("SD-LoRA's branch boxes never overlap at "+width+"px",async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.goto('/research/seed-openevo/flow/sd-lora/',{waitUntil:'domcontentloaded'});
     const slide=page.locator('.sdlora-slide').first();
     await expect(slide).toBeVisible();
@@ -406,10 +407,10 @@ const advisorTableSelector='[data-advisor-matrix="q02"]';
 const acceptScientificCellSize=(pixels:number)=>expect(pixels).toBeGreaterThanOrEqual(15);
 const acceptScientificTableFit=(m:{client:number;scroll:number;tableWidth:number})=>{expect(m.scroll,'complete scientific table fits its wrapper').toBeLessThanOrEqual(m.client+2);expect(m.tableWidth).toBeLessThanOrEqual(m.client+2);};
 
-for(const width of [390,768,1440] as const) {
+for(const width of [desktopViewport.width] as const) {
   for(const theme of ['light','dark'] as const) {
     test('advisor Q02 native table font roles and local containment at '+width+'/'+theme,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
       const response=await page.goto(advisorTableRoute,{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -467,7 +468,7 @@ for(const width of [390,768,1440] as const) {
 }
 
 test('former 13px data and a clipped oversized table fail the actual advisor predicates',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(advisorTableRoute,{waitUntil:'domcontentloaded'});
   const cell=page.locator(advisorTableSelector+' tbody td[data-numeric]').first();
   const scroller=page.locator(advisorTableSelector+' .advisor-result-matrix__wrap');
@@ -530,10 +531,10 @@ function assertFourArmType(receipt:Awaited<ReturnType<typeof readFourArmType>>) 
     expect(x.weight).toBeLessThanOrEqual(650);
   }
 }
-for(const width of [390,768,1440] as const) {
+for(const width of [desktopViewport.width] as const) {
   for(const theme of ['light','dark'] as const) {
     test('four-arm reader sees legible reasoning steps at '+width+'/'+theme,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(v=>localStorage.setItem('atlas-theme',v),theme);
       const response=await page.goto(fourArmAnalysis,{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -549,7 +550,7 @@ for(const width of [390,768,1440] as const) {
   }
 }
 test('same four-arm reader predicates reject restored 10px prose and metadata',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(fourArmAnalysis,{waitUntil:'domcontentloaded'});
   assertFourArmType(await readFourArmType(page));
   const injected=await page.addStyleTag({content:`
@@ -596,10 +597,10 @@ function acceptFourArmDataType(r:Awaited<ReturnType<typeof readFourArmDataType>>
   expect(r.roles['.per-arm-grid header span']?.family).toMatch(/Inter|PingFang|system-ui/);
   expect(r.local.overflow).toBe('auto');
 }
-for(const width of [390,768,1440] as const) {
+for(const width of [desktopViewport.width] as const) {
   for(const theme of ['light','dark'] as const) {
     test('four-arm evidence cards and plan table roles: '+width+'/'+theme,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(t=>localStorage.setItem('atlas-theme',t),theme);
       const response=await page.goto(fourArmAnalysis,{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -623,7 +624,7 @@ for(const width of [390,768,1440] as const) {
   }
 }
 test('four-arm evidence guard rejects prior 11px status and 12px question prose',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(fourArmAnalysis,{waitUntil:'domcontentloaded'});
   acceptFourArmDataType(await readFourArmDataType(page));
   const injected=await page.addStyleTag({content:
@@ -726,10 +727,10 @@ function acceptMinimaxTypography(m:Awaited<ReturnType<typeof readMinimaxTypograp
   expect(m.table.width).toBeLessThanOrEqual(m.wrap.client+2);
   expect(m.wrap.scroll).toBeLessThanOrEqual(m.wrap.client+2);
 }
-for(const width of [390,768,1440] as const){
+for(const width of [desktopViewport.width] as const){
   for(const theme of ['light','dark'] as const){
     test('MiniMax teacher research roles readable at '+width+'/'+theme,async({page},testInfo)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
       const res=await page.goto(minimaxTeacherRoute,{waitUntil:'domcontentloaded'});
       expect(res?.status()).toBe(200);
@@ -745,15 +746,15 @@ for(const width of [390,768,1440] as const){
   }
 }
 test('MiniMax teacher gate rejects old 10px data then accepts restored roles',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(minimaxTeacherRoute,{waitUntil:'domcontentloaded'});
-  acceptMinimaxTypography(await readMinimaxTypography(page),390);
+  acceptMinimaxTypography(await readMinimaxTypography(page),desktopViewport.width);
   const injected=await page.addStyleTag({content:'.teacher-audit .comparison tbody td {font-size:10px !important} .teacher-audit .fit-row>div:first-child span {font-size:9px !important}'});
   const bad=await readMinimaxTypography(page);
   expect(bad.roles['.comparison tbody td']!.size).toBeLessThan(15);
-  expect(()=>acceptMinimaxTypography(bad,390)).toThrow();
+  expect(()=>acceptMinimaxTypography(bad,desktopViewport.width)).toThrow();
   await injected.evaluate(node=>node.parentNode?.removeChild(node));
-  acceptMinimaxTypography(await readMinimaxTypography(page),390);
+  acceptMinimaxTypography(await readMinimaxTypography(page),desktopViewport.width);
 });
 
 /* The native 1200px scientific SVG uses 13px tick labels; shrinking it to
@@ -790,9 +791,9 @@ const acceptMetricZoom=(value:Awaited<ReturnType<typeof readMetricZoom>>,wide:bo
     expect(value.drawn).toBeLessThan(1200);
   }
 };
-for(const width of [390,768,1440] as const) for(const theme of ['light','dark'] as const){
+for(const width of [desktopViewport.width] as const) for(const theme of ['light','dark'] as const){
   test('metric science plot retains original-size reading path '+width+'/'+theme,async({page},testInfo)=>{
-    await page.setViewportSize({width,height:width===390?844:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(value=>localStorage.setItem('atlas-theme',value),theme);
     const res=await page.goto(metricZoomRoute,{waitUntil:'domcontentloaded'});
     expect(res?.status()).toBe(200);
@@ -833,14 +834,14 @@ for(const width of [390,768,1440] as const) for(const theme of ['light','dark'] 
   });
 }
 test('metric zoom actual 13px axis-readability predicate rejects old squeezed mobile image',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(metricZoomRoute,{waitUntil:'domcontentloaded'});
   const first=page.locator('.metric-evidence').first();
   await first.locator('img').scrollIntoViewIfNeeded();
   await expect(first.locator('[data-metric-zoom]')).toBeVisible();
   await first.locator('[data-metric-zoom]').click();
   acceptMetricZoom(await readMetricZoom(first),true);
-  const style=await page.addStyleTag({content:'.metric-evidence__viewport.is-expanded a,.metric-evidence__viewport.is-expanded img{width:100% !important;min-width:0 !important;max-width:100% !important}'});
+  const style=await page.addStyleTag({content:'.metric-evidence__viewport.is-expanded a,.metric-evidence__viewport.is-expanded img{width:240px !important;min-width:0 !important;max-width:240px !important}'});
   const bad=await readMetricZoom(first);
   expect(bad.axis).toBeLessThan(6);
   expect(()=>acceptMetricZoom(bad,true)).toThrow();
@@ -924,14 +925,22 @@ function acceptCeiling(m:CeilingMeasure,width:number){
   expect(m.table.viewportWidth).toBeGreaterThan(200);
   expect(m.table.tabIndex).toBe(0);
   expect(m.table.scrollWidth,'complete comparison fits without horizontal drag').toBeLessThanOrEqual(m.table.viewportWidth+2);
-  if(width<=760){expect(m.table.labels).toHaveLength(8);for(const label of m.table.labels){expect(label.expected).not.toBe('');expect(label.label).toBe(label.expected);expect(label.actual).toBe(label.expected);expect(label.size).toBeGreaterThanOrEqual(15);}}
+  expect(m.table.labels).toHaveLength(8);
+  for (const label of m.table.labels) {
+    expect(label.expected).not.toBe('');
+    expect(label.label, 'cell metadata must match its native column').toBe(label.expected);
+    if (m.roles['.ceiling__compare thead th']!.concealedHeader) {
+      expect(label.actual).toBe(label.expected);
+      expect(label.size).toBeGreaterThanOrEqual(15);
+    }
+  }
   for(const fact of ['49.33 / 100','58','128','20,480','19,072','149','89.7 / 100','Ceiling-1.0'])
     expect(m.scientificText,'retain sealed 7B scientific copy').toContain(fact);
 }
-for(const width of [390,768,1440] as const){
+for(const width of [desktopViewport.width] as const){
   for(const theme of ['light','dark'] as const){
     test('Ceiling-1.0 historical 7B final and scrollable table '+width+'/'+theme,async({page},info)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
       const response=await page.goto(ceilingRoute,{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -960,8 +969,8 @@ for(const width of [390,768,1440] as const){
   }
 }
 test('Ceiling-1.0 9px status and header regression is rejected by the SAME geometry predicate',async({page})=>{
-  const width=390;
-  await page.setViewportSize({width,height:844});
+  const width = desktopViewport.width;
+  await page.setViewportSize(desktopViewport);
   const response=await page.goto(ceilingRoute,{waitUntil:'domcontentloaded'});
   expect(response?.status()).toBe(200);
   const details=page.locator('[data-testid="ceiling-7b-archive-identity"]');
@@ -985,7 +994,7 @@ test('Ceiling-1.0 9px status and header regression is rejected by the SAME geome
 
 
 test('metric zoom control is keyboard operated and returns to compact state',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(metricZoomRoute,{waitUntil:'domcontentloaded'});
   const figure=page.locator('.metric-evidence').first();
   const toggle=figure.locator('[data-metric-zoom]');
@@ -1009,7 +1018,7 @@ test('metric zoom control is keyboard operated and returns to compact state',asy
 });
 
 test('scientific metric SVG and source links remain available without JavaScript',async({browser})=>{
-  const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
+  const context=await browser.newContext({javaScriptEnabled:false,...desktopDisplay});
   try{
     const page=await context.newPage();
     const response=await page.goto(metricZoomRoute,{waitUntil:'domcontentloaded'});
@@ -1116,10 +1125,10 @@ function acceptQ17(m:Q17Measure,width:number){
   for(const fact of ['111 / 122','49.90 → 63.52','25.62% → 34.38%','未运行','R70–79','SD-LoRA'])
     expect(m.text,'unchanged historical evidence').toContain(fact);
 }
-for(const width of [390,768,1440]as const){
+for(const width of [desktopViewport.width]as const){
   for(const theme of ['light','dark']as const){
     test('Q17 historical roadmap and two original chart axes '+width+'/'+theme,async({page},info)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
       const response=await page.goto(frontierRoute,{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -1149,8 +1158,8 @@ for(const width of [390,768,1440]as const){
   }
 }
 test('Q17 retro 9px scientific title and 7px SVG ticks fail the SAME acceptance function',async({page})=>{
-  const width=390;
-  await page.setViewportSize({width,height:844});
+  const width = desktopViewport.width;
+  await page.setViewportSize(desktopViewport);
   const response=await page.goto(frontierRoute,{waitUntil:'domcontentloaded'});
   expect(response?.status()).toBe(200);
   const historical=page.locator('.q17-roadmap-depth > details');
@@ -1213,9 +1222,9 @@ function acceptQ17Native(m:Q17NativeReceipt,nativeWidth:number,expanded:boolean)
   }
 }
 for(const chart of q17NativeReaders){
-  for(const width of [390,768,1440] as const)for(const theme of ['light','dark'] as const){
+  for(const width of [desktopViewport.width] as const)for(const theme of ['light','dark'] as const){
     test('Q17 native scientific SVG reader '+chart.route+' '+width+'/'+theme,async({page},info)=>{
-      await page.setViewportSize({width,height:width===390?844:900});
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
       const response=await page.goto(chart.route,{waitUntil:'domcontentloaded'});
       expect(response?.status()).toBe(200);
@@ -1243,8 +1252,13 @@ for(const chart of q17NativeReaders){
         await expect(hint).toContainText('左右滑动');
         const expanded=await readQ17Native(reader);
         acceptQ17Native(expanded,nativeWidth,true);
-        if(width===390 && i===0){
-          expect(expanded.scroll).toBeGreaterThan(expanded.client+30);
+        if(i===0){
+          // Exercise local scrolling even when the full chart fits in the article.
+          const originalStyle = await viewport.getAttribute('style');
+          await viewport.evaluate(node => node.style.maxWidth = '30rem');
+          const constrained = await readQ17Native(reader);
+          acceptQ17Native(constrained,nativeWidth,true);
+          expect(constrained.scroll).toBeGreaterThan(constrained.client+30);
           const localScroll=await viewport.evaluate(element=>{
             element.scrollLeft=120;
             const position=element.scrollLeft;
@@ -1252,6 +1266,11 @@ for(const chart of q17NativeReaders){
             return position;
           });
           expect(localScroll).toBeGreaterThan(0);
+          await viewport.evaluate((node, style) => {
+            if (style === null) node.removeAttribute('style');
+            else node.setAttribute('style', style);
+          }, originalStyle);
+          acceptQ17Native(await readQ17Native(reader),nativeWidth,true);
         }
         measurements.push({index:i,...expanded});
         // The complete Figure includes caption, toggle, hint, and the SVG.
@@ -1274,12 +1293,12 @@ for(const chart of q17NativeReaders){
   }
 }
 test('Q17 native-size readability gate rejects injected old mobile SVG squeeze',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto(q17NativeReaders[0].route,{waitUntil:'domcontentloaded'});
   const reader=page.locator('[data-native-svg-reader]').first();
   await reader.locator('label').click();
   acceptQ17Native(await readQ17Native(reader),760,true);
-  const injected=await page.addStyleTag({content:'.native-svg-reader__viewport svg {width:100% !important;min-width:0 !important;max-width:100% !important}'});
+  const injected=await page.addStyleTag({content:'.native-svg-reader__viewport svg {width:240px !important;min-width:0 !important;max-width:240px !important}'});
   const old=await readQ17Native(reader);
   expect(old.tickPixels).toBeLessThan(7);
   expect(()=>acceptQ17Native(old,760,true)).toThrow();
@@ -1287,7 +1306,7 @@ test('Q17 native-size readability gate rejects injected old mobile SVG squeeze',
   acceptQ17Native(await readQ17Native(reader),760,true);
 });
 test('Q17 native SVG zoom and local scroll work with JavaScript disabled',async({browser})=>{
-  const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
+  const context=await browser.newContext({javaScriptEnabled:false,...desktopDisplay});
   try{
     const page=await context.newPage();
     const response=await page.goto(q17NativeReaders[1].route,{waitUntil:'domcontentloaded'});
@@ -1326,9 +1345,9 @@ const acceptLandscapeLabels=(m:Awaited<ReturnType<typeof readLandscapeLabels>>)=
   expect(m.max).toBeGreaterThanOrEqual(13.9);
   expect(m.documentOverflow).toBeLessThanOrEqual(2);
 };
-for(const width of [390,768,1440] as const)for(const theme of ['light','dark'] as const){
+for(const width of [desktopViewport.width] as const)for(const theme of ['light','dark'] as const){
   test('Landscape ECharts legend and ticks '+width+'/'+theme,async({page},info)=>{
-    await page.setViewportSize({width,height:width===390?844:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
     const response=await page.goto('/landscape/',{waitUntil:'domcontentloaded'});
     expect(response?.status()).toBe(200);
@@ -1349,7 +1368,7 @@ for(const width of [390,768,1440] as const)for(const theme of ['light','dark'] a
   });
 }
 test('Landscape label gate rejects injected 9px ECharts axis/legend text',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   await page.goto('/landscape/',{waitUntil:'domcontentloaded'});
   const fullView=page.getByRole('button',{name:'完整视图'});
   await fullView.scrollIntoViewIfNeeded();
@@ -1465,8 +1484,8 @@ for (const route of [...new Set(scopedMigrationWitnesses.map(row=>row.route))]) 
     // receipt reached the final viewport before timing out. Keep all witnesses
     // and views, extending only that route and other very dense routes.
     if (routeWitnesses.length >= 70 || route === '/research/seed-openevo/study/results/') test.setTimeout(180_000);
-    for (const width of [390,768,1440]) for (const theme of ['light','dark']) {
-      await page.setViewportSize({width,height:900});
+    for (const width of [desktopViewport.width]) for (const theme of ['light','dark']) {
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
       expect((await page.goto(route,{waitUntil:'domcontentloaded'}))?.status()).toBe(200);
       await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
@@ -1515,7 +1534,7 @@ for (const route of [...new Set(scopedMigrationWitnesses.map(row=>row.route))]) 
         acceptScopedRole(measured.size,row.minimum,row.file+' '+row.selector);
         if(row.maximumWeight)expect(measured.weight,row.selector+' semantic emphasis').toBeLessThanOrEqual(row.maximumWeight);
         if(checksFace)acceptOrdinaryFace(measured.font,row.selector,row.faceOwner);
-        if(width===390&&theme==='light'&&receipts.length===0){
+        if(theme==='light'&&receipts.length===0){
           const saved=await node.getAttribute('style');
           await node.evaluate(n=>(n as HTMLElement).style.setProperty('font-size','9px','important'));
           const bad=await node.evaluate(n=>parseFloat(getComputedStyle(n).fontSize));
@@ -1524,7 +1543,7 @@ for (const route of [...new Set(scopedMigrationWitnesses.map(row=>row.route))]) 
           await node.evaluate((n,old)=>old===null?n.removeAttribute('style'):n.setAttribute('style',old),saved);
           acceptScopedRole(await node.evaluate(n=>parseFloat(getComputedStyle(n).fontSize)),row.minimum,'restored reader');
         }
-        if(width===390&&theme==='light'&&((checksFace&&!faceNegative)||(row.maximumWeight&&!weightNegative))){
+        if(theme==='light'&&((checksFace&&!faceNegative)||(row.maximumWeight&&!weightNegative))){
           const saved=await node.getAttribute('style');
           if(checksFace&&!faceNegative){
             await node.evaluate(n=>(n as HTMLElement).style.setProperty('font-family','monospace','important'));
@@ -1554,9 +1573,9 @@ for (const route of [...new Set(scopedMigrationWitnesses.map(row=>row.route))]) 
   });
 }
 
-for(const width of [390,768,821,960,1440])for(const theme of ['light','dark'] as const){
+for(const width of [desktopViewport.width])for(const theme of ['light','dark'] as const){
   test('WebShop split label containment '+width+'/'+theme,async({page},info)=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
     await page.goto('/research/seed-openevo/flow/webshop/');
     await page.evaluate(()=>document.fonts.ready);
@@ -1577,7 +1596,7 @@ for(const width of [390,768,821,960,1440])for(const theme of ['light','dark'] as
     };
     const receipts=await measure();accept(receipts);
     const negatives=[];
-    if(width===390&&theme==='light'){
+    if(theme==='light'){
       const label=figure.locator('.heldout span'),segment=figure.locator('.heldout');
       for(const [node,css] of [[label,'font-size:9px!important'],[segment,'width:1px!important;min-width:1px!important;max-width:1px!important;flex:0 0 1px!important']] as const){
         const saved=await node.getAttribute('style');
@@ -1616,9 +1635,9 @@ for(const width of [390,768,821,960,1440])for(const theme of ['light','dark'] as
   });
 }
 
-for(const width of [1100,1300,1440])for(const theme of ['light','dark'] as const){
+for(const width of [desktopViewport.width])for(const theme of ['light','dark'] as const){
   test('Vanilla container-selected readable nodes and connection labels '+width+'/'+theme,async({page},info)=>{
-    await page.setViewportSize({width,height:1000});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
     await page.goto('/research/seed-openevo/flow/sd-lora/');
     await page.evaluate(()=>document.fonts.ready);
@@ -1650,9 +1669,9 @@ const readQ01Curve=async(reader:import('@playwright/test').Locator)=>reader.loca
   return {width:svg.getBoundingClientRect().width,axis:[...svg.querySelectorAll('text')].map(n=>({text:n.textContent,size:parseFloat(getComputedStyle(n).fontSize)*scale})),points:[...svg.querySelectorAll('polyline')].map(n=>n.getAttribute('points'))};
 });
 const acceptQ01Curve=(m:Awaited<ReturnType<typeof readQ01Curve>>)=>{expect(m.width).toBeGreaterThanOrEqual(888);expect(m.axis.length).toBeGreaterThan(5);for(const label of m.axis)expect(label.size,label.text??'axis').toBeGreaterThanOrEqual(13);expect(m.points).toHaveLength(3);};
-for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
+for(const width of [desktopViewport.width])for(const theme of ['light','dark'] as const){
   test('Q01 native curve reader '+width+'/'+theme,async({page},info)=>{
-    await page.setViewportSize({width,height:900});await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
+    await page.setViewportSize(desktopViewport);await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
     await page.goto('/research/seed-openevo/study/parameter-memory-results/');await page.evaluate(()=>document.fonts.ready);
     const figure=page.locator('.advisor-viz--q01'),reader=figure.locator('.q01-native-reader [data-native-svg-reader]'),input=reader.locator('input');
     await expect(figure).toBeAttached();await figure.locator('[data-q01-raw-svg] > summary').click();await expect(input).toBeAttached();
@@ -1663,7 +1682,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
     await expect(figure.locator('figcaption')).toBeVisible();
     await persistJsonAttachment(info,'q01-native.json',{body:Buffer.from(JSON.stringify({width,theme,reading})),contentType:'application/json'});
     await figure.screenshot({path:info.outputPath('q01-full-figure.png'),animations:'disabled'});
-    if(width===390&&theme==='light'){
+    if(theme==='light'){
       const style=await page.addStyleTag({content:'.q01-native-reader .native-svg-reader__viewport svg.advisor-viz__q01-chart--desktop {width:260px !important;min-width:0 !important;max-width:260px !important}'});
       const bad=await readQ01Curve(reader);expect(()=>acceptQ01Curve(bad)).toThrow();
       await style.evaluate(n=>n.parentNode?.removeChild(n));acceptQ01Curve(await readQ01Curve(reader));
@@ -1672,7 +1691,7 @@ for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
   });
 }
 test('Q01 curve native keyboard reader works without JavaScript',async({browser})=>{
-  const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
+  const context=await browser.newContext({javaScriptEnabled:false,...desktopDisplay});
   try{const page=await context.newPage();await page.goto('/research/seed-openevo/study/parameter-memory-results/');await page.locator('.advisor-viz--q01 [data-q01-raw-svg] > summary').click();const reader=page.locator('.advisor-viz--q01 .q01-native-reader [data-native-svg-reader]');await reader.locator('input').focus();await page.keyboard.press('Space');await expect(reader.locator('input')).toBeChecked();await expect(reader.locator('svg.advisor-viz__q01-chart--desktop')).toBeVisible();acceptQ01Curve(await readQ01Curve(reader));}finally{await context.close();}
 });
 
@@ -1683,9 +1702,9 @@ const remainingNativePlots=[
 ] as const;
 const readNativeText=async(reader:import('@playwright/test').Locator)=>reader.locator('svg text').evaluateAll(nodes=>nodes.map(node=>{const n=node as SVGTextElement,m=n.getScreenCTM()!,s=getComputedStyle(n);return{text:n.textContent,size:parseFloat(s.fontSize)*Math.hypot(m.a,m.b),font:s.fontFamily};}));
 const acceptNativeText=(rows:Awaited<ReturnType<typeof readNativeText>>)=>{expect(rows.length).toBeGreaterThan(5);for(const row of rows){expect(row.size,row.text??'scientific label').toBeGreaterThanOrEqual(12);expect(row.font).not.toMatch(/mono|Menlo|Consolas/i);}};
-for(const chart of remainingNativePlots)for(const width of [390,768,1440])for(const theme of ['light','dark'] as const){
+for(const chart of remainingNativePlots)for(const width of [desktopViewport.width])for(const theme of ['light','dark'] as const){
   test('remaining scientific curve reading '+chart.selector+' '+width+'/'+theme,async({page},info)=>{
-    await page.setViewportSize({width,height:900});await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);await page.goto(chart.route);await page.evaluate(()=>document.fonts.ready);
+    await page.setViewportSize(desktopViewport);await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);await page.goto(chart.route);await page.evaluate(()=>document.fonts.ready);
     const figure=page.locator(chart.selector),reader=figure.locator('[data-native-svg-reader]');
     const points=await reader.locator('svg polyline').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('points')));
     const input=reader.locator('input');await input.focus();await page.keyboard.press('Space');await expect(input).toBeChecked();
@@ -1693,7 +1712,7 @@ for(const chart of remainingNativePlots)for(const width of [390,768,1440])for(co
     const text=await readNativeText(reader);acceptNativeText(text);
     expect(await reader.locator('svg polyline').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('points')))).toEqual(points);
     expect(await reader.locator('svg').evaluate(n=>n.getBoundingClientRect().width)).toBeCloseTo(chart.native,0);
-    if(width===390&&theme==='light'){
+    if(theme==='light'){
       const style=await page.addStyleTag({content:chart.selector+' svg text{font-size:5px !important}'});
       const bad=await readNativeText(reader);expect(()=>acceptNativeText(bad)).toThrow();await style.evaluate(n=>n.parentNode?.removeChild(n));acceptNativeText(await readNativeText(reader));
     }
@@ -1736,9 +1755,9 @@ const acceptPublicationGlyphs=(reading:Awaited<ReturnType<typeof readPublication
   expect(reading.labels.length).toBeGreaterThan(3);
   for(const row of reading.labels){expect(row.pixels,row.text??'outlined scientific label').toBeGreaterThanOrEqual(12);for(const edge of[row.left,row.right,row.top,row.bottom])expect(edge,row.text??'outlined label fits source canvas').toBeGreaterThanOrEqual(-2);}
 };
-for(const width of[390,768,1440])for(const theme of['light','dark']as const){
+for(const width of[desktopViewport.width])for(const theme of['light','dark']as const){
   test('compiled scientific figures retain readable original glyphs '+width+'/'+theme,async({page},info)=>{
-    await page.setViewportSize({width,height:900});await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
+    await page.setViewportSize(desktopViewport);await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
     await page.goto('/research/seed-openevo/study/parameter-memory-results/');await page.evaluate(()=>document.fonts.ready);
     const plots=page.locator('[data-publication-plot]');expect(await plots.count()).toBeGreaterThanOrEqual(8);const receipts=[];
     for(let index=0;index<await plots.count();index++){
@@ -1746,7 +1765,7 @@ for(const width of[390,768,1440])for(const theme of['light','dark']as const){
       for(let j=0;j<await ancestors.count();j++){const detail=ancestors.nth(j);if(!await detail.evaluate(n=>(n as HTMLDetailsElement).open)){await detail.locator(':scope > summary').focus();await page.keyboard.press('Enter');await expect(detail).toHaveJSProperty('open',true);}}
       const reader=plot.locator('[data-native-svg-reader]');await reader.locator('input').focus();await page.keyboard.press('Space');await expect(reader.locator('input')).toBeChecked();
       await expect(reader.locator('.native-svg-reader__hint')).toBeVisible();const reading=await readPublicationGlyphs(plot);acceptPublicationGlyphs(reading);
-      if(index===0&&width===390&&theme==='light'){
+      if(index===0&&theme==='light'){
         const image=plot.locator('img');const old=await image.getAttribute('style');await image.evaluate(n=>{for(const property of ['width','min-width','max-width'])(n as HTMLElement).style.setProperty(property,'50px','important');});
         const bad=await readPublicationGlyphs(plot);expect(()=>acceptPublicationGlyphs(bad)).toThrow();await image.evaluate((n,old)=>old===null?n.removeAttribute('style'):n.setAttribute('style',old),old);acceptPublicationGlyphs(await readPublicationGlyphs(plot));
       }
@@ -1754,7 +1773,7 @@ for(const width of[390,768,1440])for(const theme of['light','dark']as const){
       const positions=await viewport.evaluate(n=>{const end=n.scrollWidth-n.clientWidth,step=Math.max(80,n.clientWidth*.8),positions=[0];for(let x=step;x<end;x+=step)positions.push(x);if(end>0)positions.push(end);return positions;});
       const figure=plot.locator('xpath=ancestor::figure').last();
       for(let part=0;part<positions.length;part++){await viewport.evaluate((n,x)=>n.scrollLeft=x,positions[part]!);await figure.screenshot({path:info.outputPath('publication-full-figure-'+index+'-part-'+part+'.png'),animations:'disabled',style:'.site-header,.research-navigation{visibility:hidden}'});}
-      if(width===390)expect(await viewport.evaluate(n=>n.scrollLeft)).toBeGreaterThan(0);
+      if(positions.length>1)expect(await viewport.evaluate(n=>n.scrollLeft)).toBeGreaterThan(0);
       receipts.push({id:await plot.getAttribute('data-publication-plot'),...reading});
     }
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(2);
@@ -1764,7 +1783,7 @@ for(const width of[390,768,1440])for(const theme of['light','dark']as const){
 
 // The same immutable figure must fit a printed page regardless of reader state.
 test('publication native reader resets expanded geometry for print',async({page})=>{
-  await page.setViewportSize({width:768,height:900});
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/study/parameter-memory-results/');
   const plot=page.locator('[data-publication-plot]').first(),reader=plot.locator('[data-native-svg-reader]'),toggle=reader.locator('input');
   await plot.evaluate(node=>{for(let p=node.parentElement;p;p=p.parentElement)if(p instanceof HTMLDetailsElement)p.open=true;});
@@ -1778,7 +1797,7 @@ test('publication native reader resets expanded geometry for print',async({page}
 
 test('PageOutline tooltip uses the readable metadata face',async({page},info)=>{
   // The response article now owns its in-flow TOC; development still consumes the product tooltip.
-  await page.setViewportSize({width:1440,height:900});await page.goto('/development/');
+  await page.setViewportSize(desktopViewport);await page.goto('/development/');
   const link=page.locator('[data-page-outline-list] a').first();await expect(link).toBeVisible();await link.hover();
   const tip=page.locator('[data-page-outline-tooltip]');await expect(tip).toBeVisible();
   const metrics=await tip.evaluate(n=>{const s=getComputedStyle(n);return{text:n.textContent,size:parseFloat(s.fontSize),font:s.fontFamily,fontStyle:s.fontStyle,lineHeight:s.lineHeight,letterSpacing:s.letterSpacing};});
@@ -1788,9 +1807,9 @@ test('PageOutline tooltip uses the readable metadata face',async({page},info)=>{
 
 // These producers previously hid below the body role or borrowed compact-label
 // coverage. Exercise the ordinary source label and long explanation themselves.
-for (const width of [390, 768, 1440]) {
+for (const width of [desktopViewport.width]) {
   test('scientific explanation and noncompact evidence roles at '+width, async ({page}, testInfo) => {
-    await page.setViewportSize({width,height:1000});
+    await page.setViewportSize(desktopViewport);
     const receipts=[];
     for (const entry of [
       {route:'/research/seed-openevo/study/results/',selector:'.evidence-refs:not(.evidence-refs--compact) small',minimum:13},
@@ -1815,8 +1834,8 @@ for (const width of [390, 768, 1440]) {
 }
 
 for (const theme of ['light','dark']) {
-  test('narrow server explanation uses the full reading row '+theme, async ({page},info)=>{
-    await page.setViewportSize({width:390,height:844});
+  test('server explanation uses the available reading column '+theme, async ({page},info)=>{
+    await page.setViewportSize(desktopViewport);
     await page.goto('/lab/',{waitUntil:'networkidle'});
     await page.evaluate(theme=>document.documentElement.setAttribute('data-theme',theme),theme);
     const root=page.locator('[data-interactive-research-explainer="server"]');
@@ -1824,12 +1843,22 @@ for (const theme of ['light','dark']) {
     await root.locator('.srv-workspace').click();
     const box=root.locator('.irx-inspector-current');const prose=box.locator('p');
     await expect(prose).toContainText('长期状态写入持久 workspace');
-    const read=()=>box.evaluate(n=>{const p=n.querySelector('p')!;const s=getComputedStyle(p),r=p.getBoundingClientRect();return {width:r.width,parent:n.clientWidth,size:parseFloat(s.fontSize),text:p.textContent,lines:Math.round(r.height/parseFloat(s.lineHeight))};});
-    const accepts=(r:{width:number,parent:number,size:number,lines:number})=>r.width>=r.parent-2&&r.size>=15&&r.lines<=2;
+    const read=()=>box.evaluate(node=>{
+      const prose=node.querySelector('p')!;
+      const css=getComputedStyle(prose), rect=prose.getBoundingClientRect();
+      const available=node.getBoundingClientRect().right-rect.left;
+      return {width:rect.width,available,size:parseFloat(css.fontSize),text:prose.textContent,
+        lines:Math.round(rect.height/parseFloat(css.lineHeight))};
+    });
+    const accepts=(r:Awaited<ReturnType<typeof read>>)=>r.width>=r.available-2&&r.size>=15&&r.lines<=2;
     const receipt=await read();expect(accepts(receipt)).toBe(true);
-    await box.evaluate(n=>(n as HTMLElement).style.setProperty('grid-template-columns','auto minmax(0,1fr)'));
-    expect(accepts(await read()),'old badge/prose columns must fail the same reading predicate').toBe(false);
-    await box.evaluate(n=>(n as HTMLElement).style.removeProperty('grid-template-columns'));
+    const original=await prose.getAttribute('style');
+    await prose.evaluate(n=>n.style.setProperty('max-width','5ch','important'));
+    expect(accepts(await read()),'squeezed explanation must fail the same reading predicate').toBe(false);
+    await prose.evaluate((node, style) => {
+      if (style === null) node.removeAttribute('style');
+      else node.setAttribute('style', style);
+    }, original);
     expect(accepts(await read())).toBe(true);
     await root.locator('.irx-inspector').scrollIntoViewIfNeeded();
     await root.locator('.irx-inspector').screenshot({path:info.outputPath('server-current-explanation.png')});

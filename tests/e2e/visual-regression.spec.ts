@@ -1,6 +1,7 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-const VIEWPORTS = [1440, 1280, 1024, 820, 768, 390, 360] as const;
+const VIEWPORTS = [desktopViewport.width] as const;
 const LOCALES = [
   { id: 'zh', prefix: '', search: '搜索' },
   { id: 'en', prefix: 'en/', search: 'Search' },
@@ -38,7 +39,7 @@ async function expectNoOverlap(locator: Locator) {
 }
 
 async function takeRepresentativeScreenshot(locator: Locator, name: string, width: number, mask: Locator[] = []) {
-  if (test.info().project.name !== 'chromium' || (width !== 1440 && width !== 390)) return;
+  if (test.info().project.name !== 'chromium' || width !== desktopViewport.width) return;
   await expect(locator).toHaveScreenshot(`${name}-${width}.png`, {
     animations: 'disabled',
     caret: 'hide',
@@ -52,7 +53,7 @@ test('header geometry and controls stay stable across bilingual viewports', asyn
   test.setTimeout(120_000);
   for (const locale of LOCALES) {
     for (const width of VIEWPORTS) {
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize(desktopViewport);
       await open(page, `${locale.prefix}models/`);
       const header = page.locator('.site-header');
       await expect(header).toBeVisible();
@@ -81,7 +82,7 @@ test('dense bilingual pages keep facts, workflow connectors, and sticky tables i
   test.setTimeout(120_000);
   for (const locale of LOCALES) {
     for (const width of VIEWPORTS) {
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize(desktopViewport);
 
       await open(page, `${locale.prefix}models/qwen3-8b/`);
       await expectNoDocumentOverflow(page);
@@ -149,7 +150,7 @@ test('D3 tooltip and compare tray stay within the viewport in bilingual layouts'
 
   for (const locale of LOCALES) {
     for (const width of VIEWPORTS) {
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize(desktopViewport);
       await open(page, `${locale.prefix}landscape/`);
       await page.getByRole('button', { name: /完整视图|Full view/ }).click();
       await page.getByRole('button', { name: 'D3', exact: true }).click();

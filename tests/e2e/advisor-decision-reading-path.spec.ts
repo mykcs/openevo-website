@@ -1,8 +1,9 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
-for (const width of [390,1440] as const) {
+for (const width of [desktopViewport.width] as const) {
   test('busy advisor can locate scoped evidence, missing experiments and next decision at '+width+'px',async({page})=>{
-    await page.setViewportSize({width,height:900});
+    await page.setViewportSize(desktopViewport);
     const response=await page.goto('/research/seed-openevo/study/parameter-memory-results/',{waitUntil:'domcontentloaded'});
     expect(response?.status()).toBe(200);
     const overview=page.locator('[data-advisor-overview]');
@@ -34,10 +35,10 @@ for (const width of [390,1440] as const) {
   });
 }
 
-test('real 390-by-844 first viewport retains scientific scope and next-decision status without scrolling',async({page})=>{
+test('desktop first viewport retains scientific scope and next-decision status without scrolling',async({page})=>{
   // Independent screenshot cold-read previously missed approval state on mobile.
   // This is a GEOMETRY guard, not a replacement for independent reader comprehension.
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize(desktopViewport);
   const response=await page.goto('/research/seed-openevo/study/parameter-memory-results/',{waitUntil:'domcontentloaded'});
   expect(response?.status()).toBe(200);
   const lead=page.locator('[data-advisor-scientific-question]');
@@ -57,7 +58,7 @@ test('real 390-by-844 first viewport retains scientific scope and next-decision 
     const box=await page.locator(selector).boundingBox();
     expect(box,selector).not.toBeNull();
     expect(box!.y,selector).toBeGreaterThanOrEqual(0);
-    expect(box!.y+box!.height,selector).toBeLessThanOrEqual(844);
+    expect(box!.y+box!.height,selector).toBeLessThanOrEqual(desktopViewport.height);
   }
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(2);

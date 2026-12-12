@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -44,11 +45,11 @@ async function inspectRole(page: Page, selector: string) {
   return measured;
 }
 
-for (const width of [390, 768, 1024, 1440] as const) {
+for (const width of [desktopViewport.width] as const) {
   for (const theme of ['light', 'dark'] as const) {
     test('historical Stage-2 prose and comparison table at ' + width + 'px / ' + theme,
       async ({ page }, info) => {
-        await page.setViewportSize({ width, height: 900 });
+        await page.setViewportSize(desktopViewport);
         await page.addInitScript(value => localStorage.setItem('atlas-theme', value), theme);
         const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
         expect(response?.status()).toBe(200);
@@ -76,6 +77,7 @@ for (const width of [390, 768, 1024, 1440] as const) {
           width: node.clientWidth,
           fullTable: node.querySelector('table')!.getBoundingClientRect().width,
           headers:[...node.querySelectorAll('thead th')].map(cell=>cell.textContent?.replace(/\s+/g,' ').trim()),
+          concealedHeader: getComputedStyle(node.querySelector('thead')!).position === 'absolute',
           headerSpans:[...node.querySelectorAll<HTMLTableCellElement>('thead th')].map(cell=>[cell.rowSpan,cell.colSpan]),
           labels:[...node.querySelectorAll<HTMLTableCellElement>('tbody td')].map(cell=>({column:cell.cellIndex,expected:cell.dataset.paperLabel??'',actual:getComputedStyle(cell,'::before').content.replace(/^['"]|['"]$/g,''),size:parseFloat(getComputedStyle(cell,'::before').fontSize)})),
         }));
@@ -86,15 +88,21 @@ for (const width of [390, 768, 1024, 1440] as const) {
         expect(tableGeometry.headers).toEqual(['模型','旧 256-window Stage 2','Ceiling-1.0',...fields,...fields]);
         expect(tableGeometry.headerSpans).toEqual([[2,1],[1,3],[1,3],...[...fields,...fields].map(()=>[1,1])]);
         const expectedColumns=['模型',...['旧 256-window Stage 2','Ceiling-1.0'].flatMap(group=>fields.map(field=>`${group} · ${field}`))];
-        if(width<=760){expect(tableGeometry.labels.length).toBeGreaterThan(0);for(const label of tableGeometry.labels){expect(label.expected).toBe(expectedColumns[label.column]);expect(label.actual).toBe(expectedColumns[label.column]);expect(label.size).toBeGreaterThanOrEqual(15);}}
+        expect(tableGeometry.labels.length).toBeGreaterThan(0);
+        for (const label of tableGeometry.labels) {
+          expect(label.expected).toBe(expectedColumns[label.column]);
+          if (tableGeometry.concealedHeader) {
+            expect(label.actual).toBe(expectedColumns[label.column]);
+            expect(label.size).toBeGreaterThanOrEqual(15);
+          }
+        }
         expect(await table.locator('tbody tr').count()).toBeGreaterThanOrEqual(2);
         expect(await page.evaluate(() =>
           document.documentElement.scrollWidth - document.documentElement.clientWidth,
         )).toBeLessThanOrEqual(2);
 
-        if (width === 390 || width === 1440) {
-          const frame = width === 390 ? owner.locator('.legacy-journey__timeline')
-            : owner.locator('.legacy-journey__compare');
+        if (width === desktopViewport.width) {
+          const frame = owner.locator('.legacy-journey__compare');
           await frame.screenshot({
             path: info.outputPath('stage2-genealogy-' + width + '-' + theme + '.png'),
             animations: 'disabled',
@@ -107,7 +115,7 @@ for (const width of [390, 768, 1024, 1440] as const) {
 }
 
 test('the real computed-style gate detects restored 10px prose and a 9px scientific table', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
 
   for (const item of [

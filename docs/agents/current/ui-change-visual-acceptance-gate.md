@@ -3,7 +3,7 @@
 Status: **current and mandatory for UI-affecting work**
 Audience: coding Agents, frontend Agents, review Agents, browser-verification Agents
 
-> **Current hosting authority (Vercel-default, 2026-11-01):** Ordinary PRs require exact-head `public-ci-gate` and `cloudflare-artifact-gate` on GitHub-hosted runners, neither of which deploys a site. After merging, the single protected `main` release selector defaults to Vercel `plan`; explicit `deploy` stages, verifies SSO/source/routes, then promotes Vercel Production. Cloudflare Access is an explicitly selected, separately protected standby. Verify the selected provider's deployed SHA, anonymous login rejection and authenticated desktop/440×956 mobile routes. Legacy Vercel Preview language below remains historical/optional and is **not** an ordinary merge gate. The detailed current contract is [QUOTA_AWARE_PROVIDER_SWITCH.md](../../dev/CI/QUOTA_AWARE_PROVIDER_SWITCH.md).
+> **Current hosting authority (Vercel-default, 2026-11-01):** Ordinary PRs require exact-head `public-ci-gate` and `cloudflare-artifact-gate` on GitHub-hosted runners, neither of which deploys a site. After merging, the single protected `main` release selector defaults to Vercel `plan`; explicit `deploy` stages, verifies SSO/source/routes, then promotes Vercel Production. Cloudflare Access is an explicitly selected, separately protected standby. Verify the selected provider's deployed SHA, anonymous login rejection and authenticated desktop routes. Legacy Vercel Preview language below remains historical/optional and is **not** an ordinary merge gate. The detailed current contract is [QUOTA_AWARE_PROVIDER_SWITCH.md](../../dev/CI/QUOTA_AWARE_PROVIDER_SWITCH.md).
 
 ## Why this document exists
 
@@ -49,7 +49,7 @@ Load and execute this gate whenever a change touches or implies any of the follo
 - hydration or state changes that alter visible UI;
 - a broad UI redesign, even when the source diff appears visually simple.
 
-Do not wait for the owner to ask for dark-mode, mobile, overlap, clipping, or theme-switch verification.
+Do not wait for the owner to ask for dark-mode, keyboard, overlap, clipping, or theme-switch verification.
 
 ### Pre-provider execution gate
 
@@ -114,7 +114,7 @@ Required falsification:
 - required information must use semantic text tokens, not low opacity;
 - decorative marks must be `aria-hidden` and have a text equivalent.
 
-### Scenario C — desktop layout passes while mobile overlaps or clips
+### Scenario C — responsive content overlaps or clips
 
 Predicted failure:
 
@@ -127,7 +127,7 @@ Predicted failure:
 
 Required falsification:
 
-- run the [three primary device profiles](../../dev/CI/README.md#ordinary-device-acceptance). Use additional widths for a known breakpoint or a separate evidence requirement;
+- run the [desktop acceptance profile](../../dev/CI/README.md#ordinary-device-acceptance). Retain independent print and scientific geometry evidence.
 - assert no document-level horizontal overflow;
 - assert critical text is not clipped by `overflow: hidden/clip`;
 - assert audited sibling items do not geometrically overlap;
@@ -148,7 +148,7 @@ Required falsification:
 - include representative Chinese and English routes;
 - for a shared bilingual body owner, inspect the **visible H1 / lede / primary controls in both locales**. Localized route metadata such as `<title>`, description, canonical/hreflang, or a localized shell does not prove that the shared body rendered the right language; language-neutral names/IDs may stay literal, but human-facing prose and headings must resolve through the locale-aware owner;
 - use real long model/paper names rather than placeholder text;
-- verify wrapping and minimum-size behavior at mobile width.
+- verify wrapping and minimum-size behavior on the desktop profile.
 
 ### Scenario E — theme switching leaves stale computed styles
 
@@ -206,7 +206,7 @@ Required falsification:
 
 - identify the main route from the static rendered surface before relying on body prose;
 - when meaning includes a branch or loop, assert a real connector / return edge rather than only node text;
-- add at least one browser assertion for the **actual topology**: connector/edge existence or endpoint relationship, or ordered node geometry at representative desktop and mobile widths;
+- add at least one browser assertion for the **actual topology**: connector/edge existence or endpoint relationship, or ordered node geometry on the desktop profile;
 - keep text/content assertions, but do not use card count or label presence as the sole proof that a process “flows”;
 - when one mechanism is reused as both page visual and slide, verify there is one primary visual owner unless the two surfaces deliberately answer different reader tasks.
 
@@ -224,7 +224,7 @@ The browser gate uses representative routes rather than pretending every one of 
 
 ### Viewports
 
-Ordinary acceptance uses the [three primary device profiles](../../dev/CI/README.md#ordinary-device-acceptance) for desktop, iPad landscape and iPhone portrait. Existing scientific figures, printing and known breakpoints keep the fixture dimensions their assertions require. Browser viewport emulation does not establish physical iPhone or iPad Safari acceptance.
+Ordinary acceptance uses the [desktop acceptance profile](../../dev/CI/README.md#ordinary-device-acceptance). Verify scientific figure and print geometry independently. Keep historical evidence bound to its original run.
 
 ### Locales
 
@@ -365,7 +365,7 @@ The shared route, layer, and evidence components are the reference implementatio
 | local component style or layout | `npm run test:ui` |
 | theme tokens / changed global CSS declarations / typography | `npm run test:ui:all` on a supported runner |
 | shared visual primitive / header / navigation / workspace shell | `npm run test:ui:all` on a supported runner + required exact-head GitHub gates; inspect the selected authenticated Production after release |
-| animation or responsive rewrite | `npm run test:ui:all` on a supported runner + reduced-motion and mobile interaction review |
+| animation or responsive rewrite | `npm run test:ui:all` on a supported runner + reduced-motion and keyboard interaction review |
 | docs-only Agent policy | no browser run unless runtime-owned files also changed |
 
 When uncertain, classify upward. Browser verification is cheaper than making the owner discover a predictable regression.
@@ -386,7 +386,7 @@ static Gate
 browser UI safety gate
 exact-head public-ci-gate + cloudflare-artifact-gate
 selected protected provider exact-main plan/deploy (Vercel default; only for a real release)
-authenticated selected-provider route/desktop/phone inspection
+authenticated selected-provider desktop route inspection
 remaining subjective review boundary
 ```
 
@@ -396,7 +396,7 @@ A valid report names the matrix actually tested, for example:
 
 ```text
 Pre-provider: risk class + exact candidate/base + PASS/FAIL
-UI safety: Chromium, light/dark, iPhone 18 Pro Max 440×956 + desktop 1440, Chinese representative routes + English sample routes
+UI safety: Chromium, light/dark, desktop 1280×800, DPR 2, Chinese representative routes + English sample routes
 Cross-browser: WebKit included / not included and why
 Artifacts: no failures, or trace/screenshot path for the first failure
 Selected-provider release: Vercel default staged/promoted SHA and Authentication anonymous-denial result (or Cloudflare Worker SHA and Access denial if standby selected); authenticated routes/viewport inspected

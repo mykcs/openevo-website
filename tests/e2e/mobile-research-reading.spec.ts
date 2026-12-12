@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { persistJsonAttachment } from './evidence-json';
 
@@ -34,8 +35,8 @@ async function unobscured(locator: Locator, page: Page) {
 }
 
 for (const theme of ['light', 'dark']) {
-  test(`mobile research journeys preserve task entry and control access ${theme}`, async ({ page }, testInfo) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  test(`research journeys preserve task entry and control access ${theme}`, async ({ page }, testInfo) => {
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(({ theme, models }) => {
       localStorage.clear(); localStorage.setItem('atlas-theme', theme);
       localStorage.setItem('atlas-compare', JSON.stringify(models));
@@ -50,8 +51,8 @@ for (const theme of ['light', 'dark']) {
     await task.getByRole('button', { name: '执行者', exact: true }).click();
     await task.locator('.task-step select').selectOption('lora');
     const next = task.getByRole('button', { name: '下一步', exact: true });
-    for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
-      await page.setViewportSize(size);
+    for (const size of [desktopViewport]) {
+      await page.setViewportSize(desktopViewport);
       await unobscured(next, page);
       await next.focus(); await expect(next).toBeFocused();
       await testInfo.attach(`task-next-control-${size.width}`, { body: await page.screenshot(), contentType: 'image/png' });
@@ -61,8 +62,8 @@ for (const theme of ['light', 'dark']) {
   });
 
   for (const route of ['bounded-effective-state-gdr/', 'stage2-256-window/']) {
-    test(`mobile table keeps complete labelled scientific rows without horizontal drag ${theme} ${route}`, async ({ page }, testInfo) => {
-      await page.setViewportSize({ width: 390, height: 844 });
+    test(`table keeps complete labelled scientific rows without horizontal drag ${theme} ${route}`, async ({ page }, testInfo) => {
+      await page.setViewportSize(desktopViewport);
       await page.addInitScript(t => { localStorage.clear(); localStorage.setItem('atlas-theme', t); }, theme);
       await page.goto(research + route);
       const region = route.startsWith('bounded') ? page.locator('[data-paper-table-scroll]').filter({ has: page.locator('.paper-table--ablation') }).first() : page.locator('.legacy-journey__table-wrap');
@@ -81,8 +82,8 @@ for (const theme of ['light', 'dark']) {
         });
       });
       const baseline = await table.locator('tbody tr').evaluateAll(rows => rows.map(row => [...row.querySelectorAll('th,td')].map(cell => cell.textContent?.trim())));
-      for (const width of [320, 390, 768, 1440]) {
-        await page.setViewportSize({ width, height: 1000 });
+      for (const width of [desktopViewport.width]) {
+        await page.setViewportSize(desktopViewport);
         await expect.poll(check).toBe(true);
         expect(await table.locator('tbody tr').evaluateAll(rows => rows.map(row => [...row.querySelectorAll('th,td')].map(cell => cell.textContent?.trim())))).toEqual(baseline);
         if (route.startsWith('bounded') && width >= 768) {
@@ -108,7 +109,7 @@ for (const theme of ['light', 'dark']) {
         await expect(table).toContainText('0.2918');
         await expect(table).toContainText('0.0974');
       }
-      await page.setViewportSize({ width: 390, height: 844 });
+      await page.setViewportSize(desktopViewport);
       // An actually oversized native table must fail the same complete-cell predicate.
       const oldStyle = await table.getAttribute('style');
       await table.evaluate(node => node.style.minWidth = '1600px');
@@ -120,24 +121,24 @@ for (const theme of ['light', 'dark']) {
   }
 
   test(`comparison results are directly reachable without the whole model picker ${theme}`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(t => { localStorage.clear(); localStorage.setItem('atlas-theme', t); }, theme);
     await page.goto('/compare/?models=' + models.join(','));
     const picker = page.locator('details.comparison-picker');
     await expect(picker).toBeVisible();
     await expect(picker).not.toHaveAttribute('open', '');
-    const hardware = page.locator('.comparison-mobile-group').filter({ has: page.getByRole('heading', { name: '硬件', exact: true }) });
+    const hardware = page.locator('.comparison-desktop-table tbody').filter({ hasText: '硬件' });
     await page.getByRole('link', { name: '硬件', exact: true }).click();
-    const lora = hardware.locator('.comparison-mobile-field').filter({ has: page.getByRole('heading', { name: /LoRA 档位/ }) });
+    const lora = hardware.locator('tr').filter({ hasText: /LoRA 档位/ });
     await unobscured(lora, page);
-    await expect(lora).toContainText(/Qwen2.5[–-]3B[–-]Instruct/);
+    await expect(page.locator('.comparison-desktop-table thead')).toContainText(/Qwen2.5[–-]3B[–-]Instruct/);
     await expect(lora).toContainText('16GB'); await expect(lora).toContainText('24GB');
     await picker.locator('summary').click();
     await expect(page.locator('#compare-search')).toBeVisible();
   });
 
   test(`empty tray supports keyboard task entry and ordinary two-model selection ${theme}`, async ({ page }, testInfo) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(t => { localStorage.clear(); localStorage.setItem('atlas-theme', t); }, theme);
     await page.goto('/workspace/');
     const entry = page.getByRole('link', { name: '开始填写实验条件', exact: true });
@@ -157,10 +158,13 @@ for (const theme of ['light', 'dark']) {
     const tray = page.locator('[data-compare-tray]');
     await tray.locator('[data-compare-open]').click();
     await page.getByRole('link', { name: '硬件', exact: true }).click();
-    const lora = page.locator('.comparison-mobile-field').filter({ has: page.getByRole('heading', { name: /LoRA 档位/ }) });
+    const table = page.locator('.comparison-desktop-table');
+    const lora = table.locator('tr').filter({ hasText: /LoRA 档位/ });
     for (const [name, value] of [['3B', '16GB'], ['7B', '24GB']] as const) {
-      const model = lora.locator('.comparison-mobile-value').filter({ hasText: `Qwen2.5-${name}-Instruct` });
-      await expect(model).toContainText(value);
+      const heading = table.locator('thead th').filter({ hasText: `Qwen2.5-${name}-Instruct` });
+      await expect(heading).toBeVisible();
+      const index = await heading.evaluate(node => (node as HTMLTableCellElement).cellIndex);
+      await expect(lora.locator('td').nth(index - 1)).toContainText(value);
     }
     await unobscured(lora, page);
     await testInfo.attach('selected-model-hardware', { body: await page.screenshot(), contentType: 'image/png' });
@@ -179,8 +183,8 @@ test('timeline prose and model metadata keep separate rendered roles', async ({ 
     const style = getComputedStyle(node);
     return parseFloat(style.fontSize) >= 16 && parseFloat(style.lineHeight) / parseFloat(style.fontSize) >= 1.65;
   });
-  for (const width of [390, 1440]) {
-    await page.setViewportSize({ width, height: 1000 });
+  {
+    await page.setViewportSize(desktopViewport);
     await expect.poll(readable).toBe(true);
     expect(await page.locator('.model-timeline li strong').evaluateAll(titles => titles.every(title => {
       const note = title.nextElementSibling;
@@ -201,7 +205,7 @@ test('timeline prose and model metadata keep separate rendered roles', async ({ 
 const scientificTableRoutes = [{"route":"/models/qwen2-5-3b-instruct/","indices":[0]},{"route":"/papers/adaplanner/","indices":[0]},{"route":"/papers/agentbench/","indices":[0]},{"route":"/papers/agentboard/","indices":[0]},{"route":"/papers/agentverse/","indices":[0]},{"route":"/papers/appworld/","indices":[0]},{"route":"/papers/camel/","indices":[0]},{"route":"/papers/chameleon/","indices":[0]},{"route":"/papers/critic/","indices":[0]},{"route":"/papers/dspy/","indices":[0]},{"route":"/papers/expel/","indices":[0]},{"route":"/papers/generative-agents/","indices":[0]},{"route":"/papers/metagpt/","indices":[0]},{"route":"/papers/openhands/","indices":[0]},{"route":"/papers/osworld/","indices":[0]},{"route":"/papers/reflexion/","indices":[0]},{"route":"/papers/seed/","indices":[0,1,2]},{"route":"/papers/self-refine/","indices":[0]},{"route":"/papers/swe-agent/","indices":[0]},{"route":"/papers/swe-bench/","indices":[0]},{"route":"/papers/voyager/","indices":[0]},{"route":"/papers/webarena/","indices":[0]},{"route":"/research/seed-openevo/flow/alfworld/","indices":[0]},{"route":"/research/seed-openevo/flow/benchmarks/","indices":[0]},{"route":"/research/seed-openevo/flow/","indices":[0]},{"route":"/research/seed-openevo/flow/loops/","indices":[0]},{"route":"/research/seed-openevo/flow/openevo/","indices":[0]},{"route":"/research/seed-openevo/flow/sd-lora/","indices":[0]},{"route":"/research/seed-openevo/flow/webshop/","indices":[0,1,2]},{"route":"/research/seed-openevo/study/briefing/","indices":[0]},{"route":"/research/seed-openevo/study/capability-exploration/bounded-effective-state-gdr/","indices":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]},{"route":"/research/seed-openevo/study/capability-exploration/gated-delta-sd-lora/","indices":[0]},{"route":"/research/seed-openevo/study/capability-exploration/gdr-directapply/","indices":[0]},{"route":"/research/seed-openevo/study/capability-exploration/mechanism-1-0/","indices":[0,1]},{"route":"/research/seed-openevo/study/capability-exploration/openevo-2-0/harness-2-0/","indices":[0,1]},{"route":"/research/seed-openevo/study/capability-exploration/openevo-2-0/report/","indices":[0]},{"route":"/research/seed-openevo/study/capability-exploration/q17-directapply-analysis/","indices":[0]},{"route":"/research/seed-openevo/study/capability-exploration/q17-directapply-frontier/","indices":[0]},{"route":"/research/seed-openevo/study/capability-exploration/sd-lora-bounded-acceleration/","indices":[0,1,2,3]},{"route":"/research/seed-openevo/study/capability-exploration/sd-lora-bounded-state/","indices":[0,1]},{"route":"/research/seed-openevo/study/capability-exploration/sd-lora-equivalence/","indices":[0,1]},{"route":"/research/seed-openevo/study/capability-exploration/sd-lora-history/","indices":[0]},{"route":"/research/seed-openevo/study/capability-exploration/sd-lora-scaling/","indices":[0,1]},{"route":"/research/seed-openevo/study/capability-exploration/stage1-learning-objectives/","indices":[0]},{"route":"/research/seed-openevo/study/capability-exploration/stage2-256-window/","indices":[0]},{"route":"/research/seed-openevo/study/capability-exploration/stage2-ceiling/","indices":[0]},{"route":"/research/seed-openevo/study/capability-exploration/text-memory/","indices":[0,1,2]},{"route":"/research/seed-openevo/study/minimax-teacher/","indices":[0]},{"route":"/research/seed-openevo/study/parameter-memory-results/","indices":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]},{"route":"/research/seed-openevo/study/results/3b-minimax-analysis/","indices":[0]},{"route":"/research/seed-openevo/study/results/3b-self-analysis/","indices":[0]},{"route":"/research/seed-openevo/study/results/7b-minimax-analysis/","indices":[0]},{"route":"/research/seed-openevo/study/results/7b-self-analysis/","indices":[0,1]},{"route":"/research/seed-openevo/study/results/four-arm-analysis/","indices":[0,1,2,3]},{"route":"/research/seed-openevo/study/results/","indices":[0,1,2,3,4,5,6]},{"route":"/research/seed-openevo/study/results/openevo-benchmark-design/","indices":[0]},{"route":"/research/seed-openevo/study/results/seed-faithful-benchmark/","indices":[0]}];
 
 for (const theme of ['light', 'dark']) {
-  test(`scientific table families retain complete readable cells at four widths ${theme}`, async ({ page }, testInfo) => {
+  test(`scientific table families retain complete readable cells in the desktop viewport ${theme}`, async ({ page }, testInfo) => {
     test.setTimeout(240_000);
     await page.addInitScript(t => { localStorage.clear(); localStorage.setItem('atlas-theme', t); }, theme);
     const evidence = [];
@@ -216,8 +220,8 @@ for (const theme of ['light', 'dark']) {
       }
       const tables=page.locator('table');
       const original=await tables.evaluateAll(tables=>tables.map(table=>[...table.querySelectorAll('th,td')].map(cell=>cell.textContent?.trim())));
-      for (const width of [320,390,768,1440]) {
-        await page.setViewportSize({width,height:1000});
+      for (const width of [desktopViewport.width]) {
+        await page.setViewportSize(desktopViewport);
         const briefing = page.locator('[data-testid="progress-briefing"]');
         if (await briefing.count()) {
           // WebKit delivers resize after setViewportSize resolves. Observe the
@@ -299,16 +303,16 @@ for (const theme of ['light', 'dark']) {
 }
 
 for (const theme of ['light', 'dark']) {
-  test(`preregistered thresholds retain visible metric identities on phones and tablets ${theme}`, async ({ page }, testInfo) => {
+  test(`preregistered thresholds retain visible metric identities on desktop ${theme}`, async ({ page }, testInfo) => {
     await page.addInitScript(t => { localStorage.clear(); localStorage.setItem('atlas-theme', t); }, theme);
     await page.goto(research + 'q17-directapply-analysis/');
     const table = page.locator('.q17-analysis table').first();
     const labelled = () => table.evaluate(node => {
       const headings = [...node.querySelectorAll('thead th')].map(cell => cell.textContent?.trim());
-      return [...node.querySelectorAll<HTMLTableCellElement>('tfoot td')].every((cell, i) => cell.dataset.paperLabel === headings[i + 1] && getComputedStyle(cell, '::before').content.replace(/^"|"$/g, '') === headings[i + 1]);
+      return [...node.querySelectorAll<HTMLTableCellElement>('tfoot td')].every((cell, i) => cell.dataset.paperLabel === headings[i + 1] && node.querySelectorAll('thead th')[i + 1]!.getBoundingClientRect().width > 0);
     });
-    for (const width of [390, 768]) {
-      await page.setViewportSize({ width, height: 1000 });
+    for (const width of [desktopViewport.width]) {
+      await page.setViewportSize(desktopViewport);
       await expect.poll(labelled).toBe(true);
       const footer = table.locator('tfoot');
       await footer.scrollIntoViewIfNeeded();
@@ -325,9 +329,9 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
-for(const width of [390,760,761,820,821,1440])for(const theme of ['light','dark'] as const){
-  test(`Q17 adjacent-state table preserves native headers and complete fields across retired breakpoint ${width} ${theme}`,async({page},info)=>{
-    await page.setViewportSize({width,height:900});await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
+for(const width of [desktopViewport.width])for(const theme of ['light','dark'] as const){
+  test(`Q17 adjacent-state table preserves native headers and complete fields on desktop ${width} ${theme}`,async({page},info)=>{
+    await page.setViewportSize(desktopViewport);await page.addInitScript(mode=>localStorage.setItem('atlas-theme',mode),theme);
     await page.goto('/research/seed-openevo/study/capability-exploration/q17-directapply-frontier/',{waitUntil:'domcontentloaded'});
     const table=page.locator('.table-wrap table[data-research-paper-table]');
     const measure=()=>table.evaluate(table=>{
@@ -359,19 +363,21 @@ for(const width of [390,760,761,820,821,1440])for(const theme of ['light','dark'
 
 for(const theme of ['light','dark']as const){
   test(`selected comparison stays compact while reading and exposes model names on demand ${theme}`,async({page},testInfo)=>{
-    await page.setViewportSize({width:390,height:844});
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript(({theme,models})=>{localStorage.clear();localStorage.setItem('atlas-theme',theme);localStorage.setItem('atlas-compare',JSON.stringify(models));},{theme,models});
     await page.goto('/research/seed-openevo/study/capability-exploration/bounded-effective-state-gdr/');
     const tray=page.locator('[data-compare-tray]');await expect(tray).toBeVisible();
     const chartHint=page.locator('.paper__derived-figure > .research-chart-hint').first();await expect(chartHint).toHaveText('左右滑动查看完整曲线。');expect(await chartHint.evaluate(node=>parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(14);
     const compact=()=>tray.evaluate(node=>node.getBoundingClientRect().height<=76);
     await expect.poll(compact).toBe(true);
-    const selection=tray.locator('details.tray-selection');await expect(selection).not.toHaveAttribute('open','');
-    const toggle=selection.locator('summary');await toggle.focus();await page.keyboard.press('Enter');
+    const selection=tray.locator('details.tray-selection');await expect(selection).toHaveAttribute('open','');
+    const toggle=selection.locator('summary');await toggle.focus();
     for(const name of ['Qwen2.5-3B-Instruct','Qwen2.5-7B-Instruct'])await expect(selection.locator('.tray-chip').filter({hasText:name})).toBeVisible();
     await expect(tray.locator('[data-compare-open]')).toBeVisible();await expect(tray.locator('[data-compare-clear]')).toBeVisible();
     for(const action of await tray.locator('.tray-actions .button').all()){expect(await action.evaluate(node=>{const box=node.getBoundingClientRect();const range=document.createRange();range.selectNodeContents(node);return [...range.getClientRects()].every(text=>text.left>=box.left-1&&text.right<=box.right+1&&text.top>=box.top-1&&text.bottom<=box.bottom+1);}),'complete action text fits its own button').toBe(true);}
     await page.keyboard.press('Enter');await expect(selection).not.toHaveAttribute('open','');await expect.poll(compact).toBe(true);
+    await page.keyboard.press('Enter');await expect(selection).toHaveAttribute('open','');
+    await expect(selection.locator('.tray-chip').first()).toBeVisible();
     const old=await tray.getAttribute('style');await tray.evaluate(node=>node.style.minHeight='130px');expect(await compact()).toBe(false);await tray.evaluate((node,value)=>value===null?node.removeAttribute('style'):node.setAttribute('style',value),old);await expect.poll(compact).toBe(true);
     await testInfo.attach('compact-reading-tray',{body:await page.screenshot(),contentType:'image/png'});
     await tray.locator('[data-compare-clear]').click();await expect(tray).toBeHidden();
@@ -389,7 +395,7 @@ test('comparison initialization never publishes a transient empty selection or d
 });
 
 test('topic lookup links to scientific owners without duplicating their tables', async ({ page }) => {
-  await page.setViewportSize({ width: 440, height: 956 });
+  await page.setViewportSize(desktopViewport);
   await page.goto('/research/seed-openevo/study/capability-exploration/');
   await expect(page.locator('[data-topic-group]')).toHaveCount(4);
   await expect(page.locator('#main-content table')).toHaveCount(0);

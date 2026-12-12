@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 test('homepage leads with the research workspace entry and an accessible theme toggle', async ({ page }) => {
@@ -208,14 +209,17 @@ test('compare tray is keyboard reachable and keeps a shareable models URL', asyn
   await expect(page).toHaveURL(/\/compare\/\?models=.+/);
 });
 
-test('mobile navigation exposes the current page after opening the menu', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('resource navigation exposes the current page after opening the menu', async ({ page }) => {
+  await page.setViewportSize(desktopViewport);
   await page.goto('compare/');
 
-  const menuToggle = page.getByRole('button', { name: '打开菜单' });
-  await expect(menuToggle).toBeVisible();
-  await menuToggle.click();
-  await expect(menuToggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('.mobile-menu')).toBeVisible();
-  await expect(page.locator('.mobile-menu a[aria-current="page"]')).toHaveText('对比');
+  const menu = page.locator('[data-resource-menu]');
+  const toggle = menu.locator('summary');
+  await toggle.press('Enter');
+  const current = menu.locator('a[aria-current="page"]');
+  await expect(current).toBeVisible();
+  await expect(current).toHaveAttribute('href', '/compare/');
+  await expect(current.locator('strong')).toHaveText('比较模型');
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
 });

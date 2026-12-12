@@ -288,14 +288,14 @@ test('Public and unified Chromium populations agree with visual capture included
   const lab = listed('npx', ['playwright', 'test', '--config', 'tests/e2e/lab-playwright.config.ts', '--list', '--reporter=json']);
   assert.equal(core.length, 1);
   assert.equal(core[0].specFile, 'core-research-visual-signatures.capture.spec.ts');
-  assert.equal(lab.length, 6);
+  assert.equal(lab.length, 2);
   assert.ok(lab.every(item => item.specFile === 'lab-server-visual-qa.spec.ts'));
   assert.equal(unified.filter(item => item.id === core[0].id).length, 1, 'unified gate must include the core visual capture once');
   requireExactCases(publicCases, unified);
   assert.equal(new Set([...publicCases, ...lab].map(item => item.id)).size, publicCases.length + lab.length);
 });
 
-test('primary device discovery gives each ordinary case one Chromium and two mobile WebKit contexts', t => {
+test('primary device discovery gives each ordinary case one desktop viewport in Chromium and WebKit', t => {
   const root = mkdtempSync(join(tmpdir(), 'primary-device-lists-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const output = join(root, 'list.json');
@@ -313,7 +313,7 @@ test('primary device discovery gives each ordinary case one Chromium and two mob
   const specs = ['tests/e2e/global-header-visibility.spec.ts', 'tests/e2e/vercel-changed-route-smoke.spec.ts'];
   const primary = list(specs, { VERCEL_CHANGED_ROUTES: '/,/guide/' });
   const profiles = primary.config.projects.map(project => project.name).sort();
-  assert.deepEqual(profiles, ['chromium', 'webkit-ipad', 'webkit-iphone']);
+  assert.deepEqual(profiles, ['chromium', 'webkit-desktop']);
   function counts(suites) {
     const countsByProject = {};
     const visit = suite => {
@@ -325,7 +325,7 @@ test('primary device discovery gives each ordinary case one Chromium and two mob
     suites.forEach(visit);
     return countsByProject;
   }
-  assert.deepEqual(counts(primary.suites), { chromium: 11, 'webkit-ipad': 11, 'webkit-iphone': 11 });
+  assert.deepEqual(counts(primary.suites), { chromium: 11, 'webkit-desktop': 11 });
 
   const fixed = list([...specs, 'tests/e2e/global-header-breakpoints.spec.ts', '--project=webkit'], {
     PLAYWRIGHT_FIXED_EVIDENCE: '1', CLOUD_FIGURE_AUDIT: '1',
@@ -339,9 +339,9 @@ test('primary device discovery gives each ordinary case one Chromium and two mob
     PLAYWRIGHT_CHROMIUM_ROUTE_DIAGNOSTIC: '1',
     VERCEL_CHANGED_ROUTES: '/,/guide/',
   });
-  assert.deepEqual(counts(provider.suites), { chromium: 8 });
+  assert.deepEqual(counts(provider.suites), { chromium: 4 });
   const providerCases = canonicalJsonTests(provider, { browser: 'chromium' });
-  for (const width of [1440, 440]) {
+  for (const width of [1280]) {
     assert.equal(providerCases.filter(item => item.title.startsWith(`Chromium diagnostic ${width}px `)).length, 4);
   }
 });

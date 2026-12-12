@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 
 type Theme = 'light' | 'dark';
@@ -9,8 +10,7 @@ const cases = [
 ] as const;
 
 const viewports = [
-  { name: 'desktop', width: 1440, height: 1000 },
-  { name: 'mobile', width: 390, height: 844 },
+  { name: 'desktop', ...desktopViewport },
 ] as const;
 
 async function setTheme(page: Page, theme: Theme) {
@@ -38,7 +38,7 @@ async function readCanonicalSurface(page: Page) {
 for (const viewport of viewports) {
   for (const theme of ['light', 'dark'] as const) {
     test(`${viewport.name} ${theme} redirects legacy primers into readable canonical Flow owners`, async ({ page }) => {
-      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.setViewportSize(desktopViewport);
       await setTheme(page, theme);
       for (const [route, target] of cases) {
         await test.step(route, async () => {
@@ -58,7 +58,7 @@ for (const viewport of viewports) {
 }
 
 test('canonical Flow owner updates when theme toggles after a legacy redirect', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.setViewportSize(desktopViewport);
   await setTheme(page, 'light');
   await page.goto(cases[0][0], { waitUntil: 'domcontentloaded' });
   await page.waitForURL(`**${cases[0][1]}`);

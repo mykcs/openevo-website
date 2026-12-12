@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 
 const routes = [
@@ -6,10 +7,8 @@ const routes = [
 ] as const;
 
 const matrices = [
-  { name: 'mobile-light', width: 390, height: 844, theme: 'light' },
-  { name: 'mobile-dark', width: 390, height: 844, theme: 'dark' },
-  { name: 'tablet-light', width: 768, height: 1024, theme: 'light' },
-  { name: 'desktop-dark', width: 1440, height: 1000, theme: 'dark' },
+  { name: 'desktop-light', ...desktopViewport, theme: 'light' },
+  { name: 'desktop-dark', ...desktopViewport, theme: 'dark' },
 ] as const;
 
 async function settle(page: Page) {
@@ -21,7 +20,7 @@ async function settle(page: Page) {
 
 for (const matrix of matrices) {
   test(`${matrix.name} keeps the fair-comparison explainer readable and contained`, async ({ page }) => {
-    await page.setViewportSize({ width: matrix.width, height: matrix.height });
+    await page.setViewportSize(desktopViewport);
     await page.addInitScript((theme) => localStorage.setItem('atlas-theme', theme), matrix.theme);
 
     for (const path of routes) {

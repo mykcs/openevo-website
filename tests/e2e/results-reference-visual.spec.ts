@@ -1,9 +1,9 @@
+import { desktopViewport } from './device-profiles';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
 const viewports = [
-  { name: 'desktop-1440', width: 1440, height: 1000 },
-  { name: 'user-screenshot-2048', width: 2048, height: 1468 },
+  { name: 'desktop-1280', ...desktopViewport },
 ] as const;
 
 async function settle(page: Page) {
@@ -15,7 +15,7 @@ async function settle(page: Page) {
 
 for (const viewport of viewports) {
   test(`${viewport.name} keeps the historical research questions and current Q7 as readable blocks`, async ({ page }) => {
-    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.setViewportSize(desktopViewport);
     await page.goto('/research/seed-openevo/study/results/');
     await settle(page);
 
@@ -78,12 +78,8 @@ for (const viewport of viewports) {
     // Require the list to use its actual content column while retaining the 600px per-card guard.
     expect(metrics.listWidth, `question list collapsed: ${JSON.stringify(metrics)}`).toBeGreaterThanOrEqual(Math.min(900, metrics.currentQ7Width * .9));
 
-    // Preview-only pixel probe. Capture the real 2048px Chromium render, then
-    // resize that captured bitmap in-browser. The thumbnail is only a transport
-    // artifact for human visual inspection; layout assertions above still run
-    // against the original 2048px render. Fixed-size indexed chunks make the
-    // payload loss-detectable when it crosses tool boundaries.
-    if (process.env.VERCEL_ENV === 'preview' && viewport.name === 'user-screenshot-2048') {
+    // Preserve the loss-detectable preview transport for the current viewport.
+    if (process.env.VERCEL_ENV === 'preview') {
       const jpeg = await root.locator('.results-questions').screenshot({ type: 'jpeg', quality: 46 });
       const thumb = await page.evaluate(async (source) => {
         const image = new Image();
@@ -103,7 +99,7 @@ for (const viewport of viewports) {
       await mkdir('dist/__qa__', { recursive: true });
       const chunks = (thumb ?? '').match(/.{1,64}/g) ?? [];
       const payload = chunks.map((chunk, index) => `${String(index).padStart(3, '0')}:${chunk}`).join('\n');
-      await writeFile('dist/__qa__/results-questions-2048-chunks.txt', payload, 'utf8');
+      await writeFile('dist/__qa__/results-questions-1280-chunks.txt', payload, 'utf8');
     }
   });
 }

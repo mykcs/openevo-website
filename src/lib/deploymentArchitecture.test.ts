@@ -97,7 +97,7 @@ const assertCloudFigureSafety = (source: string) => {
     expect(auxiliary.with.name).toBe('basemodel-ui-pr-${{ needs.plan.outputs.pr_number }}' + suffix + attemptSuffix);
   }
   const run = job.steps.find((step: { name: string }) => step.name === 'Run complete UI and research figure acceptance shard');
-  expect(run.env.MAX_FAILURES).toBe("${{ contains(needs.plan.outputs.head_ref, 'typography') && '0' || '1' }}");
+  expect(run.env.MAX_FAILURES).toBe("${{ (contains(needs.plan.outputs.head_ref, 'typography') || needs.plan.outputs.profile_changed == 'true') && '0' || '1' }}");
   const executable = JSON.stringify(workflow);
   expect(executable).not.toMatch(/secrets\.|write-all|vercel deploy|target=production|git push/i);
 };

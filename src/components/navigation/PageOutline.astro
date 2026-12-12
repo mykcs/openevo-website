@@ -144,6 +144,8 @@ const label = locale === 'zh' ? '本页导航' : 'On this page';
         event.preventDefault();
         // On phones the directory occupies document flow: collapse it before measuring the destination.
         if (articleMode) root.querySelector<HTMLDetailsElement>('details')?.removeAttribute('open');
+        if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
         const top = heading.getBoundingClientRect().top + window.scrollY - 96;
         window.scrollTo({
           top: Math.max(0, top),
@@ -207,7 +209,7 @@ const label = locale === 'zh' ? '本页导航' : 'On this page';
     position: fixed;
     z-index: 18;
     top: 50%;
-    inset-inline-end: max(22px, calc((100vw - 1160px) / 2 - 64px));
+    inset-inline-end: max(8px, calc((100vw - 1160px) / 2 - 64px));
     display: none;
     transform: translateY(-50%);
     opacity: 0;
@@ -250,7 +252,7 @@ const label = locale === 'zh' ? '本页导航' : 'On this page';
   .page-outline__link {
     position: relative;
     display: flex;
-    width: 48px;
+    width: clamp(36px, calc((100vw - 1200px) / 2), 48px);
     min-height: 24px;
     align-items: center;
     justify-content: flex-end;
@@ -305,7 +307,7 @@ const label = locale === 'zh' ? '本页导航' : 'On this page';
     transform: translateY(-50%);
   }
 
-  @media (min-width: 1320px) and (min-height: 640px) and (hover: hover) and (pointer: fine) {
+  @media (min-width: 1280px) and (min-height: 640px) and (hover: hover) and (pointer: fine) {
     .page-outline.is-visible {
       display: block;
       opacity: 1;

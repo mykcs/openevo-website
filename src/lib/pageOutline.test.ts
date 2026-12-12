@@ -26,7 +26,7 @@ describe('long-page outline', () => {
 
   it('keeps the rail desktop-only, theme-aware, and reduced-motion safe', () => {
     expect(component).toContain('<style is:global>');
-    expect(component).toContain('@media (min-width: 1320px) and (min-height: 640px) and (hover: hover) and (pointer: fine)');
+    expect(component).toContain('@media (min-width: 1280px) and (min-height: 640px) and (hover: hover) and (pointer: fine)');
     expect(component).toContain('@media (prefers-reduced-motion: reduce)');
     expect(component).toContain('background: var(--surface)');
     expect(component).toContain('color: var(--ink)');

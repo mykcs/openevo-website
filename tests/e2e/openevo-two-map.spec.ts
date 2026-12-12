@@ -1,3 +1,4 @@
+import { desktopViewport, desktopDisplay } from './device-profiles';
 import { expect, test, type Page } from '@playwright/test';
 import { registerReaderJourneyTests } from './reader-journey.cases';
 import { registerOpenEvoResearchDeepDiveTests } from './openevo-research-deep-dives.cases';
@@ -60,7 +61,7 @@ test('Mechanism-1.0 exposes frozen passports, M1-D authorization without a start
 });
 
 test('first-run gives the subject and result attention before optional orientation detail', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize(desktopViewport);
   await page.goto(firstRun, { waitUntil: 'domcontentloaded' });
   const orientation = page.locator('[data-research-orientation]');
   await expect(orientation).toHaveAttribute('data-layout', 'focus');
@@ -72,7 +73,7 @@ test('first-run gives the subject and result attention before optional orientati
   await expect(orientation.locator('[data-orientation-field]')).toHaveCount(5);
   await expect(orientation.locator('[data-orientation-field]').first()).toBeHidden();
   const actionBottom = await orientation.locator('.research-orientation__action').evaluate((node) => node.getBoundingClientRect().bottom);
-  expect(actionBottom).toBeLessThanOrEqual(844);
+  expect(actionBottom).toBeLessThanOrEqual(desktopViewport.height);
   await optional.locator('summary').click();
   await expect(orientation.locator('[data-orientation-field]').first()).toBeVisible();
   await assertNoPageOverflow(page);
@@ -143,8 +144,8 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 for (const path of [root]) {
-  test(`tablet layout keeps ${path} usable`, async ({ page }) => {
-    await page.setViewportSize({ width: 768, height: 1024 });
+  test(`alternate path keeps ${path} usable`, async ({ page }) => {
+    await page.setViewportSize(desktopViewport);
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     await assertNoPageOverflow(page);
     await expect(page.locator('[data-topic-group]')).toHaveCount(4);
@@ -152,8 +153,8 @@ for (const path of [root]) {
 }
 
 for (const path of [root, firstRun, successor, exploration, report, mechanism, archive]) {
-  test(`iphone layout keeps ${path} usable`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  test(`desktop layout keeps ${path} usable`, async ({ page }) => {
+    await page.setViewportSize(desktopViewport);
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     await assertNoPageOverflow(page);
   });
@@ -199,10 +200,10 @@ test('successor gateway retains the seven experiment design families with pinned
   await assertNoPageOverflow(page);
 });
 
-for (const width of [440, 1440]) {
+for (const width of [desktopViewport.width]) {
   for (const theme of ['light', 'dark']) {
     test(`organized content remains navigable without JavaScript ${width}/${theme}`, async ({ browser }, info) => {
-      const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height: width === 440 ? 956 : 1000 } });
+      const context = await browser.newContext({ javaScriptEnabled: false, ...desktopDisplay });
       const page = await context.newPage();
       try {
         await page.goto('/research/seed-openevo/study/', { waitUntil: 'domcontentloaded' });

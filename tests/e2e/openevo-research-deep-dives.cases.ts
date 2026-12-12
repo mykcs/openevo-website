@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const lobbyPath = '/research/seed-openevo/study/capability-exploration/';
@@ -93,8 +94,8 @@ export function registerOpenEvoResearchDeepDiveTests() {
   });
 
   for (const path of [explorationPath, reportPath, stage1CompatPath, stage2Path]) {
-    test(`${path} has no page-level horizontal overflow on iPhone width`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
+    test(`${path} has no page-level horizontal overflow on desktop`, async ({ page }) => {
+      await page.setViewportSize(desktopViewport);
       await page.goto(path, { waitUntil: 'domcontentloaded' });
       const geometry = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,

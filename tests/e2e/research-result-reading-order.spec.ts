@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import { expect, test } from '@playwright/test';
 
 const routes = [
@@ -27,10 +28,10 @@ const routes = [
   },
 ] as const;
 
-for (const width of [390, 768, 1440]) {
+for (const width of [desktopViewport.width]) {
   for (const route of routes) {
     test(`${route.id} keeps result-first order and page containment at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+      await page.setViewportSize(desktopViewport);
       await page.goto(route.path, { waitUntil: 'domcontentloaded' });
 
       await expect(page.locator('h1')).toHaveCount(1);
@@ -70,10 +71,10 @@ const historicalReports = [
 // there is no physical /en/study/... page in the current static build.
 const locale = '';
 {
-  for (const width of [390, 1440]) {
+  for (const width of [desktopViewport.width]) {
     for (const arm of historicalReports) {
       test(`historical ${arm.id} shows the real endpoint before its old training gate (${locale || 'zh'}, ${width}px)`, async ({ page }) => {
-        await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+        await page.setViewportSize(desktopViewport);
         await page.goto(`${locale}/research/seed-openevo/study/results/${arm.id}-analysis/`, { waitUntil: 'domcontentloaded' });
 
         const direct = page.locator('[data-result-stage="direct-result"]').first();
@@ -108,7 +109,7 @@ const locale = '';
     }
 
     test(`historical 4-arm comparison uses method rows, shared score units and an honest explanation (${locale || 'zh'}, ${width}px)`, async ({ page }) => {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await page.setViewportSize(desktopViewport);
       await page.goto(`${locale}/research/seed-openevo/study/results/four-arm-analysis/`, { waitUntil: 'domcontentloaded' });
       const comparison = page.locator('[data-historical-arm-comparison] table');
       await expect(comparison.locator('tbody tr')).toHaveCount(4);

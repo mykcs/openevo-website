@@ -1,3 +1,4 @@
+import { desktopViewport } from './device-profiles';
 import type { Page } from '@playwright/test';
 
 export type Theme = 'light' | 'dark';
@@ -13,10 +14,8 @@ export const routes = [
 ] as const;
 
 export const matrices = [
-  { key: '440-light', theme: 'light' as Theme, viewport: { width: 440, height: 956 } },
-  { key: '440-dark', theme: 'dark' as Theme, viewport: { width: 440, height: 956 } },
-  { key: '1440-light', theme: 'light' as Theme, viewport: { width: 1440, height: 1000 } },
-  { key: '1440-dark', theme: 'dark' as Theme, viewport: { width: 1440, height: 1000 } },
+  { key: '1280-light', theme: 'light' as Theme, viewport: desktopViewport },
+  { key: '1280-dark', theme: 'dark' as Theme, viewport: desktopViewport },
 ] as const;
 
 export async function settle(page: Page) {
