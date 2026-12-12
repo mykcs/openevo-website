@@ -235,7 +235,25 @@ for (const viewport of viewports) {
             const range = document.createRange();
             range.selectNodeContents(node);
             const rect = range.getBoundingClientRect();
-            if (rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight) textChars += text.length;
+            if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= innerHeight) continue;
+            if (rect.top >= 0 && rect.bottom <= innerHeight) {
+              textChars += text.length;
+              continue;
+            }
+            // A text node can span many lines below the fold. Measure only
+            // the painted characters crossing the viewport, including any
+            // partially visible line. Keep the same whitespace normalization.
+            let visibleText = '';
+            let offset = 0;
+            for (const glyph of node.data) {
+              range.setStart(node, offset);
+              offset += glyph.length;
+              range.setEnd(node, offset);
+              const painted = [...range.getClientRects()].some(box =>
+                box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < innerHeight);
+              if (painted) visibleText += glyph;
+            }
+            textChars += visibleText.replace(/\s+/g, ' ').trim().length;
           }
           return { interactive, secondaryCount, secondaryLimit, headings, nestedTitle, textChars, interactiveTargets, headingTargets };
         }, contract.id);

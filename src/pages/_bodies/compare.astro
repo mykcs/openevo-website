@@ -15,8 +15,23 @@ const displayModels = models.map((model) => ({
   openness: { ...model.openness, license_name: licenseLabel(model.openness.license_name, locale) },
 }));
 ---
-<div class="shell">
+<div class="shell compare-page">
   <header class="page-header"><h1>{m.compare.title}</h1><p class="lede">{m.compare.lede}</p></header>
   <CatalogFreshnessNotice locale={locale} compact={true} />
   <ModelComparison client:load models={displayModels} papers={papers} locale={locale} />
 </div>
+
+<style>
+  @media (min-width: 960px) {
+    .compare-page :global(.comparison-picker .picker-list) {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: stretch;
+    }
+    .compare-page :global(.comparison-picker .picker-item) {
+      min-width: 0;
+      min-height: var(--space-8);
+      overflow-wrap: anywhere;
+    }
+  }
+</style>
