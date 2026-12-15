@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const BUILD_RELEVANT_PREFIXES = ['src/', 'public/', 'scripts/'];
 const NON_DEPLOY_TEST_FILE = /(?:^|\/)[^/]+\.(?:test|spec)\.[cm]?[jt]sx?$/;
@@ -92,5 +94,17 @@ export function main(env = process.env) {
   }
 }
 
-const invokedPath = process.argv[1];
-if (invokedPath && import.meta.url === pathToFileURL(invokedPath).href) main();
+function isDirectExecution() {
+  const invokedPath = process.argv[1];
+  if (!invokedPath) return false;
+  const modulePath = fileURLToPath(import.meta.url);
+  try {
+    // Normalize symlinked/alias paths so CLI execution is never mistaken for
+    // an import and allowed to exit 0 without evaluating the guard.
+    return fs.realpathSync(modulePath) === fs.realpathSync(path.resolve(invokedPath));
+  } catch {
+    return modulePath === path.resolve(invokedPath);
+  }
+}
+
+if (isDirectExecution()) main();
