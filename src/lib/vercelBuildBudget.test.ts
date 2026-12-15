@@ -1,4 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   isBuildRelevantPath,
@@ -130,5 +134,49 @@ describe('Vercel build-budget contract', () => {
     expect(deploymentPolicy).toContain('must not publish a Production build');
     expect(deploymentPolicy).toContain('ci/vercel-gate-base');
     expect(deploymentPolicy).toContain('request-vercel-final-gate.mjs');
+  });
+
+  it('runs through a symlinked CLI path instead of silently treating it as an import', () => {
+    const fixture = mkdtempSync(join(tmpdir(), 'openevo-vercel-ignore-'));
+    const repo = join(fixture, 'repo');
+    const cleanEnv = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_') && !key.startsWith('VERCEL_')),
+    );
+    cleanEnv.GIT_CONFIG_NOSYSTEM = '1';
+    cleanEnv.GIT_CONFIG_GLOBAL = join(fixture, 'empty.gitconfig');
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-C', repo, ...args], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: cleanEnv,
+      }).trim();
+    try {
+      mkdirSync(repo);
+      writeFileSync(cleanEnv.GIT_CONFIG_GLOBAL, '');
+      git('init', '-q', '-b', 'main');
+      git('config', 'user.name', 'Fixture');
+      git('config', 'user.email', 'fixture@example.invalid');
+      writeFileSync(join(repo, 'AGENTS.md'), 'base');
+      git('add', '.');
+      git('commit', '-qm', 'base');
+      mkdirSync(join(repo, 'src'));
+      writeFileSync(join(repo, 'src/index.astro'), 'page');
+      git('add', '.');
+      git('commit', '-qm', 'site change');
+      const link = join(fixture, 'vercel-ignore-build-link.mjs');
+      symlinkSync(
+        fileURLToPath(new URL('../../scripts/vercel-ignore-build.mjs', import.meta.url)),
+        link,
+      );
+      const result = spawnSync(process.execPath, [link], {
+        cwd: repo,
+        encoding: 'utf8',
+        env: { ...cleanEnv, VERCEL_ENV: 'production' },
+      });
+      expect(result.status, result.stdout + result.stderr).toBe(1);
+      expect(result.stdout).toContain('Build required for:');
+    } finally {
+      rmSync(fixture, { recursive: true, force: true });
+    }
   });
 });
