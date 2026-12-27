@@ -492,3 +492,11 @@ Replace `Q02` with any `Q01`–`Q10`. Each check binds to a question's mechanism
 Diagram-specific mobile policy for this research page: preserve the complete conceptual topology; prefer proportional scaling or an explicitly designed vertical composition over forcing a reader to swipe along a partial timeline. Check `scrollWidth` on the graphic's *own* wrapper and the document, not just absence of root overflow. Distinguish real observations from illustrative curves in both states. On an unsupported browser runner, use a clean, isolated checkout on an authorized supported macOS/Ubuntu machine; do not weaken assertions to turn an environmental failure green.
 
 Historical regression and per-question witness: [`../history/2026-10-23-advisor-q01-q10-fidelity-audit.md`](../history/2026-10-23-advisor-q01-q10-fidelity-audit.md).
+
+---
+
+## 12. Owner-facing visual review delivery
+
+When asking the owner to judge appearance, show the images directly or provide one HTML file with all review images embedded. For a comparison, put before and after side by side under the same content, viewport, theme and interaction state. Label both views, the device or simulated viewport, and the theme, and identify the baseline and candidate.
+
+Open the delivered entry point and confirm that the images are visible to the intended recipient within the existing access permissions. Use Markdown links as an evidence index. A link-only index does not complete visual review. Record functional checks and release acceptance separately.
