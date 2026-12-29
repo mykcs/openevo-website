@@ -1,4 +1,5 @@
 ---
+import { ChevronDown } from 'lucide-react';
 import { getMessages, localePath, parsePath, type Locale } from '../i18n';
 import { localizedRoute } from '../lib/sitemapRoutes';
 import CommandMenu from './navigation/CommandMenu.astro';
@@ -14,6 +15,8 @@ const otherLocale: Locale = zh ? 'en' : 'zh';
 // lower-frequency resources stay in local navigation or the Resources menu.
 const { pathNoBase } = parsePath(Astro.url.pathname);
 const starts = (path: string) => pathNoBase === path || pathNoBase.startsWith(path.endsWith('/') ? path : `${path}/`);
+const currentDestination = (path: string, active = starts(path)): 'page' | 'true' | undefined =>
+  pathNoBase === path ? 'page' : active ? 'true' : undefined;
 
 const journeyLinks = [
   {
@@ -40,7 +43,7 @@ const journeyLinks = [
 ].map((link) => ({
   ...link,
   href: localePath(locale, link.path),
-  current: pathNoBase === link.path,
+  current: currentDestination(link.path, link.active),
 }));
 
 const utilityLinks = [
@@ -54,7 +57,7 @@ const utilityLinks = [
 ].map((link) => ({
   ...link,
   href: localePath(locale, link.path),
-  active: starts(link.path),
+  current: currentDestination(link.path),
 }));
 
 const switchHref = localizedRoute(pathNoBase, otherLocale);
@@ -84,17 +87,17 @@ const commandMenuLabels = {
     <nav aria-label={m.nav.mainNav} class="desktop-nav mission-nav">
       <div class="journey-nav">
         {journeyLinks.map((link, index) => (
-          <a class="journey-link" href={link.href} aria-current={link.current ? 'page' : undefined} data-active={link.active ? 'true' : undefined} data-journey={link.id}>
-            <span class="journey-link__index">{String(index + 1).padStart(2, '0')}</span>
+          <a class="journey-link" href={link.href} aria-current={link.current} data-active={link.active ? 'true' : undefined} data-journey={link.id}>
+            <span class="journey-link__index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
             <span class="journey-link__copy"><strong>{link.label}</strong><small>{link.meta}</small></span>
           </a>
         ))}
       </div>
 
       <details class="resource-menu" data-resource-menu>
-        <summary aria-label={t('打开资料入口', 'Open resource destinations')}>
+        <summary>
           <span>{t('资料', 'Resources')}</span>
-          <i aria-hidden="true"></i>
+          <span class="resource-menu__icon" aria-hidden="true"><ChevronDown size={16} /></span>
         </summary>
         <div class="resource-menu__panel">
           <div class="resource-menu__intro">
@@ -103,7 +106,7 @@ const commandMenuLabels = {
           </div>
           <div class="resource-menu__links">
             {utilityLinks.map((link) => (
-              <a href={link.href} aria-current={link.active ? 'page' : undefined}>
+              <a href={link.href} aria-current={link.current}>
                 <strong>{link.label}</strong>
                 <span>{link.description}</span>
               </a>
@@ -130,8 +133,8 @@ const commandMenuLabels = {
         </div>
         <nav class="mobile-journeys" aria-label={t('主要操作', 'Main actions')}>
           {journeyLinks.map((link, index) => (
-            <a href={link.href} aria-current={link.current ? 'page' : undefined} data-active={link.active ? 'true' : undefined}>
-              <span>{String(index + 1).padStart(2,'0')}</span>
+            <a href={link.href} aria-current={link.current} data-active={link.active ? 'true' : undefined}>
+              <span aria-hidden="true">{String(index + 1).padStart(2,'0')}</span>
               <div><strong>{link.label}</strong><small>{link.meta}</small></div>
             </a>
           ))}
@@ -144,7 +147,7 @@ const commandMenuLabels = {
           <small>{t('论文、实验、证据与开发', 'Papers, experiments, evidence, and development')}</small>
         </div>
         <nav class="mobile-utility-links" aria-label={t('资料', 'Resources')}>
-          {utilityLinks.map((link) => <a href={link.href} aria-current={link.active ? 'page' : undefined}>{link.label}</a>)}
+          {utilityLinks.map((link) => <a href={link.href} aria-current={link.current}>{link.label}</a>)}
         </nav>
       </section>
 
@@ -242,7 +245,12 @@ const commandMenuLabels = {
 </script>
 
 <style>
-  .site-header { --nav-accent: var(--accent, #2457d6); }
+  .site-header {
+    --nav-accent: var(--accent-deep);
+    --nav-hover: color-mix(in srgb, var(--nav-accent) 7%, var(--surface));
+    --nav-selected: color-mix(in srgb, var(--nav-accent) 12%, var(--surface));
+    --nav-pressed: color-mix(in srgb, var(--nav-accent) 18%, var(--surface));
+  }
 
   .brand-mark {
     display: grid;
@@ -271,7 +279,7 @@ const commandMenuLabels = {
     min-width: 0;
   }
 
-  .journey-link {
+  .desktop-nav .journey-link {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: .5rem;
@@ -280,23 +288,9 @@ const commandMenuLabels = {
     min-height: 48px;
     padding: .42rem .55rem;
     border: 1px solid transparent;
-    border-radius: 11px;
+    border-radius: var(--radius-panel);
     color: inherit;
     text-decoration: none;
-    transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
-  }
-
-  .journey-link:hover,
-  .journey-link:focus-visible {
-    border-color: var(--line);
-    background: color-mix(in srgb, var(--nav-accent) 5%, transparent);
-    transform: translateY(-1px);
-  }
-
-  .journey-link[aria-current='page'],
-  .journey-link[data-active='true'] {
-    border-color: color-mix(in srgb, var(--nav-accent) 28%, var(--line));
-    background: color-mix(in srgb, var(--nav-accent) 8%, var(--surface));
   }
 
   .journey-link__index {
@@ -315,10 +309,10 @@ const commandMenuLabels = {
     display: flex;
     min-height: 44px;
     align-items: center;
-    gap: .42rem;
-    padding: .46rem .6rem;
+    gap: var(--space-1);
+    padding: .46rem var(--space-2);
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--radius-panel);
     color: var(--muted);
     cursor: pointer;
     font-size: var(--type-meta);
@@ -326,28 +320,8 @@ const commandMenuLabels = {
     list-style: none;
   }
   .resource-menu summary::-webkit-details-marker { display: none; }
-  .resource-menu summary:hover,
-  .resource-menu summary:focus-visible,
-  .resource-menu[open] summary { border-color: var(--line); color: var(--ink); background: var(--surface); }
-  .resource-menu summary i {
-    position: relative;
-    width: 10px;
-    height: 10px;
-  }
-  .resource-menu summary i::before,
-  .resource-menu summary i::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 8px;
-    height: 1px;
-    background: currentColor;
-    transform: translate(-50%, -50%);
-    transition: transform 150ms ease;
-  }
-  .resource-menu summary i::after { transform: translate(-50%, -50%) rotate(90deg); }
-  .resource-menu[open] summary i::after { transform: translate(-50%, -50%); }
+  .resource-menu__icon { display: grid; inline-size: 20px; block-size: 20px; place-items: center; }
+  .resource-menu[open] .resource-menu__icon { transform: rotate(180deg); }
 
   .resource-menu__panel {
     position: absolute;
@@ -382,23 +356,18 @@ const commandMenuLabels = {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .38rem;
   }
-  .resource-menu__links a {
+  .desktop-nav .resource-menu__links a {
     display: grid;
     align-content: start;
     min-width: 0;
     grid-template-columns: minmax(0, 1fr);
     gap: .2rem;
+    min-height: 44px;
     padding: .72rem;
     border: 1px solid transparent;
-    border-radius: 11px;
+    border-radius: var(--radius-panel);
     color: inherit;
     text-decoration: none;
-  }
-  .resource-menu__links a:hover,
-  .resource-menu__links a:focus-visible,
-  .resource-menu__links a[aria-current='page'] {
-    border-color: var(--line);
-    background: color-mix(in srgb, var(--nav-accent) 6%, transparent);
   }
   .resource-menu__links strong,
   .resource-menu__links span { display: block; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
@@ -423,21 +392,28 @@ const commandMenuLabels = {
   .mobile-menu__heading small { color: var(--muted); font-size: var(--type-meta); text-align: right; }
 
   .mobile-journeys { display: grid; gap: .5rem; }
-  .mobile-journeys a {
+  .mobile-menu .mobile-journeys a {
     display: grid;
-    grid-template-columns: 34px minmax(0, 1fr);
-    gap: .7rem;
+    grid-template-columns: var(--space-5) minmax(0, 1fr);
+    gap: var(--space-3);
     align-items: center;
     min-height: 58px;
     padding: .65rem .75rem;
     border: 1px solid var(--line);
-    border-radius: 13px;
+    border-radius: var(--radius-panel);
     color: inherit;
     text-decoration: none;
   }
-  .mobile-journeys a[aria-current='page'],
-  .mobile-journeys a[data-active='true'] { border-color: color-mix(in srgb, var(--nav-accent) 40%, var(--line)); background: color-mix(in srgb, var(--nav-accent) 7%, transparent); }
   .mobile-journeys > a > span { color: var(--nav-accent); font: var(--type-weight-medium) var(--type-meta)/var(--type-leading-heading) var(--font-interface); }
+  .journey-link__index,
+  .mobile-journeys > a > span {
+    display: grid;
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+    place-items: center;
+    border-radius: var(--radius-control);
+    background: var(--surface-muted);
+  }
   .mobile-journeys strong,
   .mobile-journeys small { display: block; }
   .mobile-journeys strong { color: var(--ink); font-size: var(--type-body-small); }
@@ -456,7 +432,54 @@ const commandMenuLabels = {
     font-weight: var(--type-weight-heading);
     text-decoration: none;
   }
-  .mobile-utility-links a[aria-current='page'] { border-color: var(--nav-accent); color: var(--nav-accent); }
+
+  .site-header :is(.journey-link, .resource-menu summary, .resource-menu__links a, .mobile-journeys a, .mobile-utility-links a) {
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .site-header :is(.journey-link, .resource-menu summary, .resource-menu__links a, .mobile-journeys a, .mobile-utility-links a):hover {
+      border-color: var(--line);
+      background: var(--nav-hover);
+      color: var(--ink);
+    }
+  }
+
+  .site-header :is(.journey-link, .resource-menu__links a, .mobile-journeys a, .mobile-utility-links a)[aria-current] {
+    border-color: color-mix(in srgb, var(--nav-accent) 35%, var(--line));
+    box-shadow: inset 3px 0 var(--nav-accent);
+    background: var(--nav-selected);
+    color: var(--ink);
+  }
+
+  .site-header .resource-menu[open] summary,
+  .site-header .menu-toggle[aria-expanded='true'] {
+    border-color: var(--nav-accent);
+    background: var(--nav-selected);
+    color: var(--ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .site-header :is(.journey-link, .resource-menu__links a, .mobile-journeys a, .mobile-utility-links a)[aria-current]:hover:not(:active),
+    .site-header .resource-menu[open] summary:hover:not(:active) {
+      background: color-mix(in srgb, var(--nav-selected), var(--nav-pressed));
+    }
+  }
+
+  @media (pointer: coarse) {
+    .site-header .menu-toggle { min-inline-size: 44px; min-block-size: 44px; }
+  }
+
+  .site-header :is(.journey-link, .resource-menu summary, .resource-menu__links a, .mobile-journeys a, .mobile-utility-links a, .menu-toggle):active {
+    border-color: var(--nav-accent);
+    background: var(--nav-pressed);
+    color: var(--ink);
+  }
+
+  .site-header :is(.journey-link, .resource-menu summary, .resource-menu__links a, .mobile-journeys a, .mobile-utility-links a, .menu-toggle):focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: -3px;
+  }
 
   .mobile-menu__controls {
     display: flex;
@@ -473,7 +496,7 @@ const commandMenuLabels = {
 
   @media (max-width: 1220px) {
     .journey-nav { grid-template-columns: repeat(3, minmax(104px, 1fr)); }
-    .journey-link { padding-inline: .42rem; }
+    .desktop-nav .journey-link { padding-inline: .42rem; }
     .journey-link__copy small { display: none; }
   }
 
@@ -481,8 +504,6 @@ const commandMenuLabels = {
     .brand { flex: 0 0 auto; }
     .journey-nav { grid-template-columns: repeat(3, minmax(92px, 1fr)); }
     .journey-link__index { display: none; }
-    .journey-link { grid-template-columns: minmax(0, 1fr); text-align: center; }
-    .resource-menu summary > span { display: none; }
   }
 
   @media (max-width: 960px) {
@@ -496,8 +517,6 @@ const commandMenuLabels = {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .journey-link,
-    .resource-menu summary i::before,
-    .resource-menu summary i::after { transition: none; }
+    .site-header :is(.journey-link, .resource-menu summary, .resource-menu__links a, .mobile-journeys a, .mobile-utility-links a) { transition: none; }
   }
 </style>

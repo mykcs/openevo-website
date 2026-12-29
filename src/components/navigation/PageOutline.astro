@@ -1,4 +1,5 @@
 ---
+import { ChevronDown } from 'lucide-react';
 import type { Locale } from '../../i18n';
 
 interface Props {
@@ -12,7 +13,15 @@ const label = locale === 'zh' ? '本页导航' : 'On this page';
 
 <nav class:list={['page-outline', { 'page-outline--article': article }]} data-article-outline={article || undefined} data-page-outline data-ui-audit="contrast layout" aria-label={label} hidden>
   <span class="page-outline__sr">{label}</span>
-  {article ? <details class="article-contents"><summary>{locale === 'zh' ? '目录' : 'Contents'}</summary><ol class="page-outline__list" data-page-outline-list></ol></details> : <ol class="page-outline__list" data-page-outline-list></ol>}
+  {article ? (
+    <details class="article-contents">
+      <summary>
+        {locale === 'zh' ? '目录' : 'Contents'}
+        <span class="article-contents__icon" aria-hidden="true"><ChevronDown size={16} /></span>
+      </summary>
+      <ol class="page-outline__list" data-page-outline-list></ol>
+    </details>
+  ) : <ol class="page-outline__list" data-page-outline-list></ol>}
   <span class="page-outline__text" data-page-outline-tooltip hidden></span>
 </nav>
 
@@ -91,6 +100,7 @@ const label = locale === 'zh' ? '本页导航' : 'On this page';
     if (hasRealNavigation || ['choice', 'operational', 'comparison'].includes(attentionMode ?? '')) return;
     const articleMode = root.hasAttribute('data-article-outline');
     if (articleMode && main.querySelector('.evo-article__toc')) return;
+    const contents = root.querySelector<HTMLDetailsElement>('.article-contents');
     const articleRoot = articleMode ? main.querySelector<HTMLElement>('.evo-approved-reader') : null;
     root.classList.toggle('page-outline--overview',Boolean(articleRoot?.classList.contains('evo-reading-overview')));
     const headings = collectHeadings(articleRoot ?? main).slice(0, 48);
@@ -100,6 +110,16 @@ const label = locale === 'zh' ? '本页导航' : 'On this page';
     const usedIds = new Set([...document.querySelectorAll('[id]')].map((element) => element.id));
     const links: HTMLAnchorElement[] = [];
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const siteHeader = document.querySelector<HTMLElement>('[data-site-header]');
+    const researchNav = document.querySelector<HTMLElement>('.research-module-nav-shell');
+
+    const articleScrollInset = () => {
+      const headerHeight = siteHeader?.getBoundingClientRect().height ?? 0;
+      const navBottom = researchNav
+        ? (parseFloat(getComputedStyle(researchNav).top) || 0) + researchNav.getBoundingClientRect().height
+        : 0;
+      return Math.max(96, Math.ceil(Math.max(headerHeight, navBottom)) + 12);
+    };
 
     headings.forEach((heading, index) => {
       const id = ensureHeadingId(heading, usedIds, index);
@@ -141,10 +161,16 @@ const label = locale === 'zh' ? '本页导航' : 'On this page';
       link.addEventListener('blur', hideTooltip);
 
       link.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        // On phones the directory occupies document flow: collapse it before measuring the destination.
-        if (articleMode) root.querySelector<HTMLDetailsElement>('details')?.removeAttribute('open');
-        const top = heading.getBoundingClientRect().top + window.scrollY - 96;
+        // Collapse the in-flow directory before measuring the destination.
+        if (contents) {
+          contents.open = false;
+          if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+        }
+        const inset = contents ? articleScrollInset() : 96;
+        const top = heading.getBoundingClientRect().top + window.scrollY - inset;
         window.scrollTo({
           top: Math.max(0, top),
           behavior: reducedMotion.matches ? 'auto' : 'smooth',
@@ -190,11 +216,17 @@ const label = locale === 'zh' ? '本页导航' : 'On this page';
 
     root.hidden = false;
     root.classList.add('is-visible');
-    if (articleMode && articleRoot) {
-      const header = articleRoot.classList.contains('evo-reading-overview')
-        ? articleRoot.querySelector('h1')?.closest('header, [data-reader-primary], .results-hero, .result-hero') ?? articleRoot.querySelector('h1')
-        : articleRoot.querySelector('header');
-      if (header) header.after(root);
+    if (contents) {
+      const title = (articleRoot ?? main).querySelector('h1');
+      const header = title?.closest('header, [data-reader-primary], .results-hero, .result-hero') ?? title;
+      if (header && main.contains(header)) header.after(root);
+      else main.prepend(root);
+      contents.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !contents.open || event.defaultPrevented) return;
+        event.stopPropagation();
+        contents.open = false;
+        contents.querySelector('summary')?.focus();
+      });
     }
     updateActive();
   };
@@ -312,32 +344,65 @@ const label = locale === 'zh' ? '本页导航' : 'On this page';
     }
   }
 
-  /* Article navigation uses the same quiet, collapsible left directory as the response article. */
+  /* Keep the directory in the reading flow until the side gutter fits it. */
   .page-outline--article.is-visible {
-    display:block;opacity:1;top:115px;left:max(12px,calc(50% - 575px));
-    inset-inline-end:auto;transform:none;z-index:12;max-width:246px;
+    --contents-surface: var(--paper, var(--surface));
+    --contents-hover: color-mix(in srgb, var(--accent-deep) 7%, var(--contents-surface));
+    --contents-selected: color-mix(in srgb, var(--accent-deep) 12%, var(--contents-surface));
+    --contents-pressed: color-mix(in srgb, var(--accent-deep) 18%, var(--contents-surface));
+    position:static;display:block;opacity:1;transform:none;margin:var(--space-4) 0;
     font:400 12px/1.5 system-ui,-apple-system,"PingFang SC",sans-serif;
-    color:var(--paper-ink);
+    color:var(--paper-ink, var(--ink));
   }
-  .article-contents {border:1px solid var(--paper-line);border-radius:var(--radius-control);background:var(--paper);}
-  .article-contents summary {cursor:pointer;padding:8px 12px;font-weight:600;}
-  .article-contents[open] {width:246px;max-height:calc(100vh - 140px);overflow-y:auto;}
-  .page-outline--article .page-outline__list {display:block;margin:0 10px 12px;padding:0;max-height:none;scrollbar-width:thin;}
-  .page-outline--article .page-outline__item {border-bottom:1px solid var(--paper-line);}
-  .page-outline--article .page-outline__link {display:block;width:auto;min-height:0;padding:7px 4px;font-size:12px;line-height:1.45;color:var(--paper-muted);}
-  .page-outline--article .page-outline__link:is(:hover,[aria-current='location']) {color:var(--paper-ink);text-decoration:underline;}
-  .page-outline--article.page-outline--overview.is-visible {position:static;max-width:100%;margin:16px 0;}
-  .page-outline--overview .article-contents[open] {width:100%;max-height:min(460px,55vh);}
-  @media(max-width:1100px){.page-outline--article.is-visible{left:12px;top:75px;}}
-  @media(max-width:820px){
-    .page-outline--article.is-visible{position:static;max-width:100%;margin:16px 0;}
-    .article-contents[open]{width:100%;max-height:min(460px,55vh);}
+  .article-contents {
+    border:1px solid var(--paper-line, var(--line));
+    border-radius:var(--radius-panel);
+    background:var(--contents-surface);
+  }
+  .article-contents summary {
+    display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);
+    min-height:40px;padding:var(--space-1) var(--space-3);border-radius:var(--radius-panel);
+    list-style:none;cursor:pointer;font-weight:600;
+  }
+  .article-contents summary::-webkit-details-marker {display:none;}
+  .article-contents__icon {display:grid;inline-size:20px;block-size:20px;flex:none;place-items:center;color:var(--accent-deep);}
+  .article-contents[open] > summary .article-contents__icon {transform:rotate(180deg);}
+  .page-outline--article .page-outline__list {
+    display:grid;gap:var(--space-1);margin:0;padding:var(--space-1) var(--space-1) var(--space-2);
+    max-height:min(460px, 50dvh);scrollbar-width:thin;
+  }
+  .page-outline--article .page-outline__link {
+    display:flex;justify-content:flex-start;width:auto;min-height:36px;padding:var(--space-1) var(--space-2);
+    border-inline-start:3px solid transparent;border-radius:var(--radius-control);
+    font-size:12px;line-height:1.45;color:var(--paper-ink, var(--ink));text-decoration:none;
+  }
+  .article-contents :is(summary, .page-outline__link) {transition:background-color 150ms ease;}
+  @media (hover:hover) and (pointer:fine) {
+    .article-contents :is(summary, .page-outline__link):hover {background:var(--contents-hover);}
+  }
+  .article-contents[open] > summary,
+  .page-outline--article .page-outline__link[aria-current='location'] {background:var(--contents-selected);}
+  .page-outline--article .page-outline__link[aria-current='location'] {border-inline-start-color:var(--accent-deep);}
+  .article-contents :is(summary, .page-outline__link):active {background:var(--contents-pressed);}
+  .page-outline--article .article-contents :is(summary, .page-outline__link):focus-visible {
+    outline:3px solid var(--focus-ring);outline-offset:-3px;
+  }
+  @media (min-width:1280px) and (min-height:640px) {
+    .evo-approved-reader > .page-outline--article.is-visible:not(.page-outline--overview) {
+      position:fixed;z-index:12;top:calc(var(--site-header-height) + var(--research-nav-offset, 0px) + var(--space-7));
+      inset-inline-start:max(var(--space-3), calc(50% - 620px));inset-inline-end:auto;
+      inline-size:212px;margin:0;
+    }
+  }
+  @media (pointer:coarse) {
+    .page-outline--article .article-contents :is(summary, .page-outline__link) {min-height:44px;}
   }
 
   @media (prefers-reduced-motion: reduce) {
     .page-outline,
     .page-outline__bar,
-    .page-outline__text {
+    .page-outline__text,
+    .article-contents :is(summary, .page-outline__link) {
       transition: none;
     }
   }

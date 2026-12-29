@@ -1,4 +1,5 @@
 ---
+import { ArrowRight, GitCompareArrows } from 'lucide-react';
 import ResearchPaperTable from './ResearchPaperTable.astro';
 import { localePath, type Locale } from '../../i18n';
 
@@ -30,7 +31,7 @@ const p = (path: string) => localePath(locale, path);
       <div class="mission-section__heading"><span>03</span><div><small>{t('时间尺度', 'Time scales')}</small><h2>{t('SEED 的双时间尺度', 'SEED time scales')}</h2></div></div>
       <div class="two-grid"><article><h3>Episode / rollout</h3><p>{t('policy completion → harness action projection → WebShop 环境转移 → 新 observation，直到终止；本轮 policy 权重保持固定。', 'policy completion → harness action projection → WebShop transition → new observation until termination; policy weights stay fixed within the rollout.')}</p></article><article><h3>Policy update</h3><p>{t('收集一组轨迹 → hindsight → reward / advantage / OPD → optimizer → 新 checkpoint。', 'Collect trajectories → hindsight → reward / advantage / OPD → optimizer → new checkpoint.')}</p></article></div>
       <p class="section-copy">{t('SEED 的目标是把行为变化内化进 policy 参数，而不是部署时永久携带额外 skill prompt。', 'SEED aims to internalize behavioral change into policy parameters rather than carrying an extra skill prompt at deployment.')}</p>
-      <div class="section-actions"><a class="button button-primary" href={p('/papers/seed/')}>{t('SEED 论文页 →', 'SEED paper →')}</a></div>
+      <div class="section-actions"><a class="button button-primary" href={p('/papers/seed/')}>{t('SEED 论文页', 'SEED paper')} <ArrowRight size={16} aria-hidden="true" /></a></div>
     </section>
   </>}
 
@@ -79,7 +80,7 @@ const p = (path: string) => localePath(locale, path);
       <div class="mission-section__heading"><span>01</span><div><small>{t('评测', 'Evaluation')}</small><h2>{t('分数与成功边界', 'Score and success boundary')}</h2></div></div>
       <ResearchPaperTable class="mission-table">
 <Fragment slot="caption">{t('分数与成功边界', 'Score and success boundary')}</Fragment><thead><tr><th>{t('字段', 'Field')}</th><th>{t('含义', 'Meaning')}</th><th>{t('记录方式', 'Recording')}</th></tr></thead><tbody><tr><td>task_score</td><td>{t('归一化任务完成度，范围 0–1。', 'Normalized task completion in the range 0–1.')}</td><td>{t('保留连续数值', 'preserve the continuous value')}</td></tr><tr><td>won</td><td>{t('是否精确满足终局约束。', 'Whether terminal constraints are satisfied exactly.')}</td><td>{t('与 score 分开保存', 'store separately from score')}</td></tr><tr><td>DEMO</td><td>{t('交互图中的 1.0 仅为教学示意。', 'The 1.0 shown in the interactive figure is illustrative only.')}</td><td>{t('不并入实验结果', 'exclude from experiment results')}</td></tr></tbody></ResearchPaperTable>
-      <div class="section-actions"><a class="button button-primary" href={p('/research/seed-openevo/flow/benchmarks/')}>{t('比较两个环境', 'Compare both environments')}</a><a class="button button-secondary" href={p('/research/seed-openevo/study/run/')}>{t('打开实验指南', 'Open experiment guide')}</a></div>
+      <div class="section-actions"><a class="button button-primary" href={p('/research/seed-openevo/flow/benchmarks/')}><GitCompareArrows size={16} aria-hidden="true" /> {t('比较两个环境', 'Compare both environments')}</a><a class="button button-secondary" href={p('/research/seed-openevo/study/run/')}>{t('打开实验指南', 'Open experiment guide')} <ArrowRight size={16} aria-hidden="true" /></a></div>
     </section>
   </>}
 
@@ -99,7 +100,7 @@ const p = (path: string) => localePath(locale, path);
       <div class="mission-section__heading"><span>03</span><div><small>{t('评测', 'Evaluation')}</small><h2>{t('成功率与数据 split', 'Success rate and data splits')}</h2></div></div>
       <ResearchPaperTable class="mission-table">
 <Fragment slot="caption">{t('成功率与数据 split', 'Success rate and data splits')}</Fragment><thead><tr><th>{t('字段', 'Field')}</th><th>{t('含义', 'Meaning')}</th><th>{t('边界', 'Boundary')}</th></tr></thead><tbody><tr><td>success</td><td>{t('终局目标是否满足。', 'Whether the terminal goal is satisfied.')}</td><td>{t('二元任务结果', 'binary task outcome')}</td></tr><tr><td>task-family rate</td><td>{t('每个家务任务家族的成功率。', 'Success rate for each household task family.')}</td><td>{t('按家族分别报告', 'report by family')}</td></tr><tr><td>macro-average</td><td>{t('各任务家族成功率的不加权平均。', 'Unweighted average of task-family success rates.')}</td><td>{t('不能与 WebShop normalized score 混用', 'do not mix with WebShop normalized score')}</td></tr><tr><td>split</td><td>train / valid_seen / valid_unseen</td><td>{t('保存原始环境 split 与上层抽样', 'preserve the environment split and upper-level sampling')}</td></tr></tbody></ResearchPaperTable>
-      <div class="section-actions"><a class="button button-primary" href={p('/research/seed-openevo/flow/benchmarks/')}>{t('比较两个环境', 'Compare both environments')}</a><a class="button button-secondary" href={p('/research/seed-openevo/study/run/')}>{t('打开实验指南', 'Open experiment guide')}</a></div>
+      <div class="section-actions"><a class="button button-primary" href={p('/research/seed-openevo/flow/benchmarks/')}><GitCompareArrows size={16} aria-hidden="true" /> {t('比较两个环境', 'Compare both environments')}</a><a class="button button-secondary" href={p('/research/seed-openevo/study/run/')}>{t('打开实验指南', 'Open experiment guide')} <ArrowRight size={16} aria-hidden="true" /></a></div>
     </section>
   </>}
 
@@ -135,7 +136,7 @@ const p = (path: string) => localePath(locale, path);
     <section class="mission-section">
       <div class="mission-section__heading"><span>03</span><div><small>{t('研究', 'Research')}</small><h2>{t('下一步实验假设', 'Next experimental hypothesis')}</h2></div></div>
       <p class="section-copy">{t('Phase G 已完成，但三臂 score / win 都为零。下一步不是继续盲目扫超参数，而是先确认新的 train-only WebShop tasks 能否产生自然成功经验；有成功样本时再做 train-fit / supervision sanity check，否则进入 teacher-success bootstrap。', 'Phase G is complete, but all three arms have zero score/win outcomes. The next step is not a blind hyperparameter sweep: first test whether new train-only WebShop tasks yield natural successful experience; use successful examples for train-fit/supervision sanity checks if available, otherwise move to teacher-success bootstrap.')}</p>
-      <div class="section-actions"><a class="button button-primary" href={p('/workspace/?v=2&mode=method&paper=seed&model=qwen2-5-3b-instruct&role=actor&roles=actor%2Canalyzer&update=rl&access=local&runtime=verl&open=1')}>{t('研究工作台 →', 'Research workspace →')}</a></div>
+      <div class="section-actions"><a class="button button-primary" href={p('/workspace/?v=2&mode=method&paper=seed&model=qwen2-5-3b-instruct&role=actor&roles=actor%2Canalyzer&update=rl&access=local&runtime=verl&open=1')}>{t('研究工作台', 'Research workspace')} <ArrowRight size={16} aria-hidden="true" /></a></div>
     </section>
   </>}
 </div>
@@ -168,6 +169,25 @@ const p = (path: string) => localePath(locale, path);
 
 
   .section-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.15rem}
+  .section-actions .button {
+    display:inline-flex;align-items:center;gap:var(--space-2);min-height:42px;max-width:100%;
+    border-radius:var(--radius-control);text-decoration:none;
+    transition:background-color 150ms ease,border-color 150ms ease,filter 150ms ease;
+  }
+  .section-actions .button :global(svg) {flex:none;}
+  @media (hover:hover) and (pointer:fine) {
+    .section-actions .button-primary:hover {filter:brightness(.92);}
+    .section-actions .button-secondary:hover {
+      background:color-mix(in srgb,var(--accent-deep) 7%,var(--surface));border-color:var(--accent-deep);
+    }
+  }
+  .section-actions .button-primary:active {filter:brightness(.84);}
+  .section-actions .button-secondary:active {
+    background:color-mix(in srgb,var(--accent-deep) 18%,var(--surface));border-color:var(--accent-deep);
+  }
+  .section-actions .button:focus-visible {outline:3px solid var(--focus-ring);outline-offset:2px;}
+  @media (pointer:coarse) {.section-actions .button {min-height:44px;}}
+  @media (prefers-reduced-motion:reduce) {.section-actions .button {transition:none;}}
   .benchmark-detail-links{display:grid;grid-template-columns:1fr 1fr;gap:0 1.5rem;margin-top:1.1rem;border-block:1px solid var(--line)}
   .benchmark-detail-links a{padding:.9rem 0;color:inherit;text-decoration:none}
   .benchmark-detail-links a+a{border-left:1px solid var(--line);padding-left:1.5rem}

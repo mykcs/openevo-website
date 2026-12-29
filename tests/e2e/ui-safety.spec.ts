@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 type Theme = 'light' | 'dark';
 
@@ -27,6 +27,159 @@ const matrices = [
   { name: 'desktop-light', theme: 'light' as Theme, viewport: { width: 1440, height: 1000 } },
   { name: 'desktop-dark', theme: 'dark' as Theme, viewport: { width: 1440, height: 1000 } },
 ] as const;
+
+const flowEntry = '/research/seed-openevo/flow/';
+const alfworldEntry = `${flowEntry}alfworld/`;
+const outlineArticle = '/research/seed-openevo/study/capability-exploration/text-memory/';
+
+async function expectTargetSize(control: Locator, edge = 24) {
+  const box = await control.boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(edge);
+  expect(box?.height).toBeGreaterThanOrEqual(edge);
+}
+
+async function expectPaintOnlyFeedback(page: Page, link: Locator) {
+  const color = () => link.evaluate(async (node) => {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    await Promise.all(node.getAnimations().map((animation) => animation.finished.catch(() => {})));
+    return getComputedStyle(node).backgroundColor;
+  });
+  await link.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.mouse.move(0, 0);
+  const idle = await color();
+  const box = (await link.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const hover = await color();
+  expect(hover).not.toBe(idle);
+  expect(await link.boundingBox()).toEqual(box);
+  await page.mouse.down();
+  expect(await color()).not.toBe(hover);
+  expect(await link.boundingBox()).toEqual(box);
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`research interaction smoke: desktop ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 956 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.addInitScript((value) => localStorage.setItem('atlas-theme', value), theme);
+    expect((await page.goto(flowEntry))?.status()).toBe(200);
+    await settle(page);
+
+    const active = page.locator('[data-journey="flow"]');
+    const next = page.locator('[data-journey="study"]');
+    await expect(active).toHaveAttribute('aria-current', 'page');
+    await expect(active).toHaveCSS('box-shadow', /\binset\b/);
+    await expectTargetSize(next);
+    expect(await next.evaluate((node) => parseFloat(getComputedStyle(node).transitionDuration))).toBeGreaterThan(0.001);
+    await expectPaintOnlyFeedback(page, next);
+    await active.focus();
+    await page.keyboard.press('Tab');
+    await expect(next).toBeFocused();
+    await expect(next).toHaveCSS('outline-style', 'solid');
+    await expect(next).toHaveCSS('outline-width', '3px');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await next.evaluate((node) => parseFloat(getComputedStyle(node).transitionDuration))).toBeLessThanOrEqual(0.001);
+
+    const resources = page.locator('[data-resource-menu]');
+    const resourceToggle = resources.locator('summary');
+    await resourceToggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(resources).toHaveAttribute('open', '');
+    await expectTargetSize(resources.locator('a').first());
+    await page.keyboard.press('Escape');
+    await expect(resources).not.toHaveAttribute('open', '');
+    await expect(resourceToggle).toBeFocused();
+
+    await page.goto(alfworldEntry);
+    const researchActions = page.locator('.section-actions a');
+    await expect(researchActions).toHaveCount(2);
+    const compare = researchActions.first();
+    const guide = researchActions.last();
+    await expect(compare).toHaveAttribute('href', `${flowEntry}benchmarks/`);
+    await expect(compare).toHaveAccessibleName('比较两个环境');
+    await expectTargetSize(compare);
+    await expectTargetSize(guide);
+    await expect(guide.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    await expectPaintOnlyFeedback(page, guide);
+    await compare.focus();
+    await page.keyboard.press('Tab');
+    await expect(guide).toBeFocused();
+    await expect(guide).toHaveCSS('outline-width', '3px');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/study\/run\/$/);
+
+    await page.goto(outlineArticle);
+    const outline = page.locator('[data-article-outline]');
+    const summary = outline.locator('summary');
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-journey="study"]')).toHaveAttribute('aria-current', 'true');
+    await expect(outline.locator('a[aria-current="location"]')).toHaveCount(1);
+    await page.keyboard.press('Tab');
+    const firstSection = outline.locator('a').first();
+    await expect(firstSection).toBeFocused();
+    await expect(firstSection).toHaveCSS('outline-width', '3px');
+    await expectTargetSize(firstSection);
+    const researchNav = page.locator('[data-research-navigation]');
+    for (const width of [1280, 1440]) {
+      await page.setViewportSize({ width, height: 956 });
+      const rail = (await outline.boundingBox())!;
+      const article = (await page.locator('#main-content .evo-approved-reader').boundingBox())!;
+      const nav = (await researchNav.boundingBox())!;
+      expect(rail.x + rail.width, `${width}px: open directory fits beside the article`).toBeLessThanOrEqual(article.x);
+      expect(rail.y, `${width}px: open directory sits below research navigation`).toBeGreaterThanOrEqual(nav.y + nav.height);
+    }
+    await page.keyboard.press('Escape');
+    await expect(outline.locator('details')).not.toHaveAttribute('open', '');
+    await expect(summary).toBeFocused();
+    await page.setViewportSize({ width: 1024, height: 956 });
+    await expect(outline).toHaveCSS('position', 'static');
+  });
+}
+
+test.describe('research interaction smoke: touch', () => {
+  test.use({ viewport: { width: 440, height: 956 }, hasTouch: true, isMobile: true });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(theme, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.addInitScript((value) => localStorage.setItem('atlas-theme', value), theme);
+      await page.goto(alfworldEntry);
+      const menu = page.locator('[data-mobile-menu]');
+      const menuToggle = page.locator('[data-menu-toggle]');
+      await expectTargetSize(menuToggle, 44);
+      await menuToggle.tap();
+      const current = menu.locator('.mobile-journeys a[aria-current="true"]');
+      await expect(current).toHaveAttribute('href', flowEntry);
+      await expectTargetSize(current, 44);
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      const guide = page.locator('.section-actions .button-secondary');
+      await expectTargetSize(guide, 44);
+      await guide.tap();
+      await expect(page).toHaveURL(/\/study\/run\/$/);
+
+      await page.goto(outlineArticle);
+      const outline = page.locator('[data-article-outline]');
+      const summary = outline.locator('summary');
+      await expectTargetSize(summary, 44);
+      await summary.tap();
+      const section = outline.locator('a').nth(1);
+      await expectTargetSize(section, 44);
+      const id = decodeURIComponent((await section.getAttribute('href'))!.slice(1));
+      await section.tap();
+      await expect(outline.locator('details')).not.toHaveAttribute('open', '');
+      const heading = page.locator('[id=' + JSON.stringify(id) + ']');
+      await expect(heading).toBeFocused();
+      const researchNav = (await page.locator('[data-research-navigation]').boundingBox())!;
+      expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(researchNav.y + researchNav.height);
+      expect(decodeURIComponent(new URL(page.url()).hash.slice(1))).toBe(id);
+      await expect(page.locator('html')).toHaveJSProperty('scrollWidth', 440);
+    });
+  }
+});
 
 async function settle(page: Page) {
   await page.evaluate(async () => {
